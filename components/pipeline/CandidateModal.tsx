@@ -52,6 +52,8 @@ interface CandidateModalProps {
     pollMessage?: string;
     interviewDetails?: any;
     catatanPerusahaan?: string;
+    appliedAt?: string;
+    updatedAt?: string;
   };
   onClose: () => void;
   onStatusUpdated?: () => void;
@@ -420,6 +422,17 @@ Salam hangat,
   // Video Duration formatted
   const videoDurationDisplay = aiResult?.durasi_formatted || aiResult?.durasi_teks || "00:00";
 
+  // Video Upload Date formatted
+  const rawUploadDate = candidate.updatedAt || candidate.appliedAt;
+  const videoUploadDateDisplay =
+    rawUploadDate && !isNaN(new Date(rawUploadDate).getTime())
+      ? new Date(rawUploadDate).toLocaleDateString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : '-';
+
   // Daftar pertanyaan wawancara dari lowongan pekerjaan yang dilamar
   const candidateQuestions: string[] = (() => {
     const raw =
@@ -487,7 +500,7 @@ Salam hangat,
   const safeFileName = (candidate.name || 'candidate').replaceAll(' ', '_');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-background/80 backdrop-blur-sm"
@@ -495,7 +508,7 @@ Salam hangat,
       />
 
       {/* Modal Container */}
-      <div className="relative bg-card text-card-foreground w-full max-w-5xl max-h-[90vh] rounded-xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 shadow-xl border border-border/50">
+      <div className="relative bg-card text-card-foreground w-full max-w-5xl max-h-[92vh] sm:max-h-[90vh] rounded-xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 shadow-xl border border-border/50">
 
         {/* Archive Feedback Overlay Banner */}
         {archiveStatus !== 'idle' && (
@@ -533,8 +546,8 @@ Salam hangat,
 
         {/* Flowchart Step Indicator (Removed for minimalism) */}
         {/* Header Navigation Tabs — ONLY allow previous & current stage tabs */}
-        <div className="flex items-center justify-between px-4 border-b border-border/40 bg-transparent gap-4">
-          <div className="flex-1 min-w-0 flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar -mb-px">
+        <div className="flex items-start sm:items-center justify-between px-3 sm:px-5 pt-2 sm:pt-0 border-b border-border/40 bg-transparent gap-2">
+          <div className="flex-1 min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-1 sm:gap-2 pb-2 sm:pb-0 sm:overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] sm:-mb-px">
             {modalTabs.map((tab) => {
               const isAccessible = stageIndex >= tab.minStageIndex || (tab.id === 'full_validation' && (stageIndex >= 4 || isVideoAnalysisCompleted));
 
@@ -542,7 +555,7 @@ Salam hangat,
                 return (
                   <div
                     key={tab.id}
-                    className="flex items-center gap-1.5 px-2 py-3 text-[11px] font-medium text-muted-foreground/40 cursor-not-allowed opacity-50 select-none whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:py-3 rounded-lg sm:rounded-none text-[11px] font-medium text-muted-foreground/40 cursor-not-allowed opacity-50 select-none whitespace-nowrap shrink-0"
                     title={t.modal.tahapBelumDicapai}
                   >
                     <Lock size={12} />
@@ -557,9 +570,9 @@ Salam hangat,
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-2 py-3 font-semibold text-[11px] sm:text-xs transition-all border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${isActive
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border/60'
+                  className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-2 sm:py-3 rounded-lg sm:rounded-none font-semibold text-[11px] sm:text-xs transition-all sm:border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${isActive
+                    ? 'bg-primary/10 text-primary sm:bg-transparent sm:border-primary'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 sm:hover:bg-transparent sm:border-transparent sm:hover:border-border/60'
                     }`}
                 >
                   {tab.icon}
@@ -580,14 +593,14 @@ Salam hangat,
           <button
             onClick={onClose}
             aria-label="Tutup modal"
-            className="shrink-0 p-1.5 -mr-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors border border-border/50 shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="shrink-0 p-1.5 mt-0.5 sm:mt-0 -mr-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors border border-border/50 shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Modal Content Body */}
-        <div className="overflow-y-auto flex-1 p-6 custom-scrollbar">
+        <div className="overflow-y-auto flex-1 p-4 sm:p-6 custom-scrollbar">
 
           {/* ==================== TAB 1: UPLOAD CV (Tahap 1) ==================== */}
           {activeTab === 'upload' && (
@@ -614,7 +627,15 @@ Salam hangat,
                 </div>
 
                 <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-2 pt-2 sm:pt-0 border-t sm:border-0 border-border">
-                  <span className="text-[10px] sm:text-xs text-muted-foreground">Baru Saja</span>
+                  <span className="text-[10px] sm:text-xs text-muted-foreground">
+                    {candidate.appliedAt && !isNaN(new Date(candidate.appliedAt).getTime())
+                      ? new Date(candidate.appliedAt).toLocaleDateString('id-ID', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : 'Baru Saja'}
+                  </span>
                 </div>
               </div>
 
@@ -989,9 +1010,9 @@ Salam hangat,
 
                     {/* Progress Bar vs Threshold */}
                     <div className="pt-2 space-y-3">
-                      <div className="flex justify-between items-center text-xs font-semibold">
+                      <div className="flex justify-between items-center gap-2 text-xs font-semibold">
                         <span className="text-foreground">Tingkat Kecocokan dengan Kriteria Posisi</span>
-                        <span className={`font-bold text-sm ${isPassed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        <span className={`font-bold text-sm shrink-0 ${isPassed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                           {candidate.cvScore || 0}% Match
                         </span>
                       </div>
@@ -1001,13 +1022,15 @@ Salam hangat,
                           style={{ width: `${Math.min(100, Math.max(0, candidate.cvScore || 0))}%` }}
                         ></div>
                       </div>
-                      <div className="flex justify-between items-center text-[11px] text-muted-foreground font-medium pt-0.5">
-                        <span>0% (Sangat Rendah)</span>
-                        <span className="font-semibold text-foreground flex items-center gap-1.5 bg-muted/60 px-2.5 py-0.5 rounded-md border border-border">
-                          <span className="w-2 h-2 rounded-full bg-primary inline-block"></span>
-                          Batas Minimal Kelulusan: <strong className="text-primary">{threshold}%</strong>
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 text-[11px] text-muted-foreground font-medium pt-0.5">
+                        <div className="flex justify-between items-center sm:contents">
+                          <span>0% (Sangat Rendah)</span>
+                          <span className="sm:order-3">100% (Sangat Cocok)</span>
+                        </div>
+                        <span className="font-semibold text-foreground inline-flex items-center justify-center gap-1.5 bg-muted/60 px-2.5 py-1 rounded-md border border-border self-center sm:order-2">
+                          <span className="w-2 h-2 rounded-full bg-primary inline-block shrink-0"></span>
+                          <span>Batas Minimal Kelulusan: <strong className="text-primary">{threshold}%</strong></span>
                         </span>
-                        <span>100% (Sangat Cocok)</span>
                       </div>
                     </div>
                   </>
@@ -1456,13 +1479,12 @@ Salam hangat,
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs text-muted-foreground font-medium">Rekaman Wawancara</p>
-                    <p className="text-sm font-bold text-foreground mt-0.5">{videoDurationDisplay}</p>
+                    <p className="text-xs text-muted-foreground font-medium">Tanggal Upload Video</p>
+                    <p className="text-xl font-bold text-foreground mt-0.5">{videoUploadDateDisplay}</p>
                     <span className="text-[10px] text-emerald-600 font-semibold">
                       ✓ {candidate.aiResult?.kualitas_teks || 'Kualitas Audio & Video Jelas'}
                     </span>
                   </div>
-                  <Video className="text-violet-500" size={28} />
                 </div>
               </div>
 

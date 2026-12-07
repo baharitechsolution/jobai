@@ -478,7 +478,7 @@ function SettingsPageContent() {
           type="button"
           onClick={() => handleSave()}
           disabled={isSaving}
-          className="px-6 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
+          className="w-full sm:w-auto px-6 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
         >
           {isSaving ? (
             <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -490,11 +490,11 @@ function SettingsPageContent() {
       </div>
 
       {/* Tabs Header */}
-      <div className="flex border-b border-border">
+      <div className="flex overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] border-b border-border">
         <button
           type="button"
           onClick={() => setActiveTab('profile')}
-          className={`flex items-center gap-2 px-6 py-3 font-bold text-xs border-b-2 transition-colors cursor-pointer ${activeTab === 'profile'
+          className={`flex items-center gap-2 px-4 sm:px-6 py-3 font-bold text-xs border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${activeTab === 'profile'
               ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
@@ -506,7 +506,7 @@ function SettingsPageContent() {
         <button
           type="button"
           onClick={() => setActiveTab('email')}
-          className={`flex items-center gap-2 px-6 py-3 font-bold text-xs border-b-2 transition-colors cursor-pointer ${activeTab === 'email'
+          className={`flex items-center gap-2 px-4 sm:px-6 py-3 font-bold text-xs border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${activeTab === 'email'
               ? 'border-primary text-primary'
               : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
@@ -522,7 +522,7 @@ function SettingsPageContent() {
       {/* ==================== TAB 1: PROFILE ==================== */}
       {activeTab === 'profile' && (
         <form onSubmit={handleSave} className="space-y-8 animate-in fade-in duration-200">
-          <div className="bg-card p-6 sm:p-8 rounded-2xl border border-border shadow-xs space-y-6">
+          <div className="bg-card p-4 sm:p-8 rounded-2xl border border-border shadow-xs space-y-6">
             <h3 className="font-extrabold text-base text-foreground">Informasi Dasar Perusahaan/UMKM</h3>
             {isOnboarding && (
               <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl text-sm font-medium flex items-start gap-3">
@@ -535,7 +535,7 @@ function SettingsPageContent() {
             )}
 
             {/* Logo Upload */}
-            <div className="flex items-center gap-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
               <div className="relative w-20 h-20 rounded-2xl bg-muted/40 border border-border flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
                 {logoUrl ? (
                   <img src={getMediaUrl(logoUrl)} alt="Company Logo" className="w-full h-full object-cover" />
@@ -543,8 +543,8 @@ function SettingsPageContent() {
                   <Building2 size={32} className="text-muted-foreground" />
                 )}
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center gap-3">
+              <div className="space-y-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                   <span className="text-xs font-bold text-foreground">
                     Logo Perusahaan/UMKM {isOnboarding && <span className="text-rose-500">*</span>}
                   </span>
@@ -762,7 +762,7 @@ function SettingsPageContent() {
       {/* ==================== TAB 2: EMAIL TEMPLATES ==================== */}
       {activeTab === 'email' && (
         <div className="space-y-6 animate-in fade-in duration-200">
-          <div className="bg-card p-6 sm:p-8 rounded-2xl border border-border shadow-xs space-y-6">
+          <div className="bg-card p-4 sm:p-8 rounded-2xl border border-border shadow-xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <h3 className="font-extrabold text-base text-foreground flex items-center gap-2">
@@ -773,7 +773,7 @@ function SettingsPageContent() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowPreview(!showPreview)}
@@ -824,7 +824,7 @@ function SettingsPageContent() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Left Column: Editor */}
               <div className={showPreview ? 'lg:col-span-7 space-y-5' : 'lg:col-span-12 space-y-5'}>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-muted text-foreground">
                       {activeTplConfig.badge}
@@ -846,7 +846,7 @@ function SettingsPageContent() {
 
                 {/* Variable Chips */}
                 <div className="p-3.5 bg-muted/30 border border-border rounded-xl space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
                       <Sparkles size={13} className="text-amber-500" /> Variabel Dinamis Tersedia:
                     </span>
@@ -916,7 +916,7 @@ function SettingsPageContent() {
               {/* Right Column: Live Email Preview */}
               {showPreview && (
                 <div className="lg:col-span-5 space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-xs font-extrabold text-foreground flex items-center gap-1.5">
                       <Eye size={14} /> Live Email Preview
                     </span>

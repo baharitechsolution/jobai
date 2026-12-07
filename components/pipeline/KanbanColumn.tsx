@@ -23,7 +23,7 @@ export function KanbanColumn({ title, count, stageKey, children }: KanbanColumnP
   };
 
   return (
-    <div className="flex-shrink-0 w-80 flex flex-col bg-slate-50/80 dark:bg-slate-900/40 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 h-[calc(100vh-14rem)] overflow-hidden shadow-2xs">
+    <div className="w-full min-w-0 flex flex-col bg-slate-50/80 dark:bg-slate-900/40 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 xl:h-[calc(100vh-14rem)] overflow-hidden shadow-2xs">
       {/* Column Header */}
       <div className="px-4 py-3 border-b border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between shrink-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xs">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -38,9 +38,9 @@ export function KanbanColumn({ title, count, stageKey, children }: KanbanColumnP
       </div>
 
       {/* Column Content / Cards List */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2.5 custom-scrollbar">
+      <div className="flex-1 max-h-[420px] md:max-h-none overflow-y-auto p-3 space-y-2.5 custom-scrollbar">
         {count === 0 ? (
-          <div className="h-40 flex flex-col items-center justify-center text-center p-4 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-slate-400">
+          <div className="h-24 md:h-40 flex flex-col items-center justify-center text-center p-4 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-slate-400">
             <Inbox size={24} className="mb-1.5 opacity-40" />
             <span className="text-[11px] font-medium">Belum ada kandidat</span>
           </div>

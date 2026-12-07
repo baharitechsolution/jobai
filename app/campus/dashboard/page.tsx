@@ -385,7 +385,7 @@ export default function KampusDashboardPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-base font-bold text-foreground tracking-tight">
-                Dasbor Pusat Karir & Penyerapan Kerja
+                Dashboard Pusat Karir & Penyerapan Kerja
               </h1>
               <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-950 text-[#1A4B9F] dark:text-blue-300 border border-blue-200 dark:border-blue-900">
                 {campusName}

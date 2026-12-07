@@ -11,12 +11,11 @@ import {
   ChevronDown,
   Menu,
   X,
-  Bookmark,
-  ClockCheck,
+  LayoutDashboard,
   LogOut,
   ChevronRight
 } from 'lucide-react';
-import { api, removeAuthToken } from '@/lib/api';
+import { api, getAuthToken, getMediaUrl, removeAuthToken } from '@/lib/api';
 
 interface NavbarProps {
   activePage?: 'home' | 'jobs' | 'categories' | 'companies' | 'about' | string;
@@ -28,22 +27,27 @@ export default function Navbar({ activePage }: NavbarProps) {
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const [authState, setAuthState] = useState<{
     isLoggedIn: boolean;
     role: string | null;
     targetUrl: string;
+    dashboardLabel: string;
     displayName: string;
     accountBadge: string;
     userInitial: string;
     email: string;
+    avatarUrl: string;
   }>({
     isLoggedIn: false,
     role: null,
     targetUrl: '/applicant/dashboard',
+    dashboardLabel: 'Buka Dashboard Pelamar',
     displayName: 'Pelamar',
     accountBadge: 'Pencari Kerja',
     userInitial: 'A',
     email: '',
+    avatarUrl: '',
   });
 
   useEffect(() => {
@@ -54,22 +58,33 @@ export default function Navbar({ activePage }: NavbarProps) {
 
   const handleLogout = () => {
     setIsUserDropdownOpen(false);
+    setIsMobileMenuOpen(false);
     removeAuthToken();
+    setAvatarError(false);
     setAuthState({
       isLoggedIn: false,
       role: null,
       targetUrl: '/applicant/dashboard',
+      dashboardLabel: 'Buka Dashboard Pelamar',
       displayName: 'Pelamar',
       accountBadge: 'Pencari Kerja',
       userInitial: 'A',
       email: '',
+      avatarUrl: '',
     });
     window.location.href = '/';
   };
 
+  const sanitizeMediaPath = (val: any): string => {
+    if (!val || typeof val !== 'string') return '';
+    const trimmed = val.trim();
+    if (!trimmed || trimmed === 'null' || trimmed === 'undefined' || trimmed === '[object Object]') return '';
+    return getMediaUrl(trimmed);
+  };
+
   const syncAuth = () => {
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+      const token = getAuthToken();
       const role = typeof window !== 'undefined' ? localStorage.getItem('user_role') : null;
       const savedEmail = typeof window !== 'undefined' ? localStorage.getItem('user_email') : null;
       const savedName = typeof window !== 'undefined' ? localStorage.getItem('user_name') : null;
@@ -78,65 +93,118 @@ export default function Navbar({ activePage }: NavbarProps) {
         let url = '/applicant/dashboard';
         let badge = 'Pencari Kerja';
         let defaultName = 'Pelamar';
+        let dashboardLabel = 'Buka Dashboard Pelamar';
 
         if (role === 'perusahaan') {
           url = '/jobs';
           badge = 'Perusahaan/UMKM';
           defaultName = 'Perusahaan/UMKM';
+          dashboardLabel = 'Buka Dashboard Perusahaan';
         } else if (role === 'campus' || role === 'kampus') {
           url = '/campus/dashboard';
           badge = 'Perguruan Tinggi';
           defaultName = 'Universitas';
+          dashboardLabel = 'Buka Dashboard Universitas';
         } else if (role === 'admin' || role === 'superadmin') {
           url = '/admin/dashboard';
           badge = 'Administrator';
           defaultName = 'Admin';
+          dashboardLabel = 'Buka Dashboard Admin';
         }
 
         const rawName = savedName || (savedEmail ? savedEmail.split('@')[0] : null);
         const name = rawName || defaultName;
         const initial = (rawName || defaultName).charAt(0).toUpperCase() || 'U';
 
-        setAuthState({
+        setAuthState((prev) => ({
           isLoggedIn: true,
           role,
           targetUrl: url,
+          dashboardLabel,
           displayName: name,
           accountBadge: badge,
           userInitial: initial,
           email: savedEmail || '',
-        });
+          avatarUrl: prev.avatarUrl,
+        }));
 
-        // Sync fresh profile name & email from API if pelamar
-        if (role === 'pelamar' || !role) {
-          api
-            .get('/users/profile')
-            .then((res: any) => {
-              if (res) {
-                const fullName = res.profil?.nama_lengkap || res.name;
-                const email = res.email || savedEmail;
-                if (fullName) {
-                  localStorage.setItem('user_name', fullName);
-                  setAuthState((prev) => ({
-                    ...prev,
-                    displayName: fullName,
-                    email: email || prev.email,
-                    userInitial: fullName.charAt(0).toUpperCase(),
-                  }));
-                }
-              }
-            })
-            .catch(() => null);
-        }
+        // Sync fresh profile name, email & avatar/logo from API for all roles
+        api
+          .get('/users/profile')
+          .then((res: any) => {
+            if (!res) return;
+            const p = res.profil || res.profile || {};
+            const u = res.user || res;
+            const email = u.email || res.email || savedEmail || '';
+
+            let resolvedName = '';
+            let rawAvatar: any = '';
+
+            if (role === 'perusahaan') {
+              resolvedName = p.nama_perusahaan || res.nama_perusahaan || u.name || '';
+              rawAvatar = p.logo_url || res.logo_url || res.avatar_url || u.avatar_url || p.foto_profil || '';
+            } else if (role === 'campus' || role === 'kampus') {
+              const localCampusName = typeof window !== 'undefined'
+                ? (localStorage.getItem(`campus_name_${email}`) || localStorage.getItem('campus_name'))
+                : '';
+              const localCampusLogo = typeof window !== 'undefined'
+                ? (localStorage.getItem(`campus_logo_${email}`) || localStorage.getItem('campus_logo'))
+                : '';
+              resolvedName = p.nama_kampus || res.nama_kampus || localCampusName || u.name || '';
+              rawAvatar = p.logo_url || res.logo_url || localCampusLogo || res.avatar_url || u.avatar_url || '';
+            } else {
+              resolvedName = p.nama_lengkap || res.nama_lengkap || u.name || res.name || '';
+              rawAvatar = p.foto_profil || p.photo_url || p.avatar_url || res.foto_profil || res.avatar_url || u.avatar_url || '';
+            }
+
+            const finalName = typeof resolvedName === 'string' && resolvedName.trim() ? resolvedName.trim() : '';
+            const finalAvatar = sanitizeMediaPath(rawAvatar);
+
+            if (finalName) {
+              localStorage.setItem('user_name', finalName);
+            }
+            if (email) {
+              localStorage.setItem('user_email', email);
+            }
+            setAvatarError(false);
+
+            setAuthState((prev) => ({
+              ...prev,
+              displayName: finalName || prev.displayName,
+              email: email || prev.email,
+              userInitial: (finalName || prev.displayName).charAt(0).toUpperCase() || prev.userInitial,
+              avatarUrl: finalAvatar,
+            }));
+          })
+          .catch((err: any) => {
+            if (err?.status === 401) {
+              removeAuthToken();
+              setAvatarError(false);
+              setAuthState({
+                isLoggedIn: false,
+                role: null,
+                targetUrl: '/applicant/dashboard',
+                dashboardLabel: 'Buka Dashboard Pelamar',
+                displayName: 'Pelamar',
+                accountBadge: 'Pencari Kerja',
+                userInitial: 'A',
+                email: '',
+                avatarUrl: '',
+              });
+            }
+          });
       } else {
+        setAvatarError(false);
         setAuthState({
           isLoggedIn: false,
           role: null,
           targetUrl: '/applicant/dashboard',
+          dashboardLabel: 'Buka Dashboard Pelamar',
           displayName: 'Pelamar',
           accountBadge: 'Pencari Kerja',
           userInitial: 'A',
           email: '',
+          avatarUrl: '',
         });
       }
     } catch {
@@ -150,9 +218,11 @@ export default function Navbar({ activePage }: NavbarProps) {
 
     const handleAuthChange = () => syncAuth();
     window.addEventListener('auth_state_changed', handleAuthChange);
+    window.addEventListener('company_profile_updated', handleAuthChange);
     window.addEventListener('storage', handleAuthChange);
     return () => {
       window.removeEventListener('auth_state_changed', handleAuthChange);
+      window.removeEventListener('company_profile_updated', handleAuthChange);
       window.removeEventListener('storage', handleAuthChange);
     };
   }, [pathname]);
@@ -244,24 +314,36 @@ export default function Navbar({ activePage }: NavbarProps) {
           <div className="relative hidden sm:block">
             {mounted && authState.isLoggedIn ? (
               <div className="relative">
-                {/* Minimalist Profile Button matching applicant layout */}
+                {/* Profile Button with Avatar & Name */}
                 <button
                   type="button"
                   onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
-                  className="relative flex items-center gap-2 p-1 rounded-full border-2 border-[#1A4B9F]/30 hover:border-[#1A4B9F] bg-white dark:bg-slate-800 transition-all cursor-pointer shadow-xs group"
+                  className="relative flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full border-2 border-[#1A4B9F]/25 hover:border-[#1A4B9F] bg-white dark:bg-slate-800 transition-all cursor-pointer shadow-xs group"
                 >
-                  <div className="relative w-8 h-8 rounded-full bg-[#1A4B9F] text-white flex items-center justify-center font-bold text-sm shadow-inner">
-                    {authState.userInitial}
+                  <div className="relative w-8 h-8 rounded-full bg-[#1A4B9F] text-white flex items-center justify-center font-bold text-sm shadow-inner overflow-hidden shrink-0">
+                    {authState.avatarUrl && !avatarError ? (
+                      <img
+                        src={authState.avatarUrl}
+                        alt={authState.displayName}
+                        className="w-full h-full object-cover"
+                        onError={() => setAvatarError(true)}
+                      />
+                    ) : (
+                      authState.userInitial
+                    )}
                   </div>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100 max-w-[140px] lg:max-w-[180px] truncate">
+                    {authState.displayName}
+                  </span>
                   <ChevronDown
                     size={15}
-                    className={`text-slate-500 transition-transform duration-200 ${
+                    className={`text-slate-500 transition-transform duration-200 shrink-0 ${
                       isUserDropdownOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
 
-                {/* Profile Dropdown Menu matching applicant layout exactly */}
+                {/* Profile Dropdown Menu: Buka Dashboard & Keluar */}
                 {isUserDropdownOpen && (
                   <>
                     <div
@@ -278,45 +360,14 @@ export default function Navbar({ activePage }: NavbarProps) {
                         </p>
                       </div>
 
-                      {authState.role === 'pelamar' || !authState.role ? (
-                        <>
-                          <Link
-                            href="/applicant/upload-cv"
-                            onClick={() => setIsUserDropdownOpen(false)}
-                            className="flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-[#EFF6FF] dark:hover:bg-slate-800 hover:text-[#1A4B9F] transition-colors"
-                          >
-                            <User size={16} className="text-[#1A4B9F]" />
-                            <span>Kelola Profil & CV</span>
-                          </Link>
-
-                          <Link
-                            href="/applicant/saved"
-                            onClick={() => setIsUserDropdownOpen(false)}
-                            className="flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-[#EFF6FF] dark:hover:bg-slate-800 hover:text-[#1A4B9F] transition-colors"
-                          >
-                            <Bookmark size={16} className="text-[#1A4B9F]" />
-                            <span>Lowongan Disimpan</span>
-                          </Link>
-
-                          <Link
-                            href="/applicant/status"
-                            onClick={() => setIsUserDropdownOpen(false)}
-                            className="flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-[#EFF6FF] dark:hover:bg-slate-800 hover:text-[#1A4B9F] transition-colors"
-                          >
-                            <ClockCheck size={16} className="text-[#1A4B9F]" />
-                            <span>Riwayat Lamaran</span>
-                          </Link>
-                        </>
-                      ) : (
-                        <Link
-                          href={authState.targetUrl}
-                          onClick={() => setIsUserDropdownOpen(false)}
-                          className="flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-[#EFF6FF] dark:hover:bg-slate-800 hover:text-[#1A4B9F] transition-colors"
-                        >
-                          <Building2 size={16} className="text-[#1A4B9F]" />
-                          <span>Buka {authState.displayName}</span>
-                        </Link>
-                      )}
+                      <Link
+                        href={authState.targetUrl}
+                        onClick={() => setIsUserDropdownOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-[#EFF6FF] dark:hover:bg-slate-800 hover:text-[#1A4B9F] transition-colors"
+                      >
+                        <LayoutDashboard size={16} className="text-[#1A4B9F]" />
+                        <span>{authState.dashboardLabel}</span>
+                      </Link>
 
                       <div className="border-t border-slate-100 dark:border-slate-800 pt-1"></div>
 
@@ -482,15 +533,24 @@ export default function Navbar({ activePage }: NavbarProps) {
           </Link>
 
           {mounted && authState.isLoggedIn ? (
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
               <Link
                 href={authState.targetUrl}
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100/80 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60 transition-all group"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-[#1A4B9F] text-white flex items-center justify-center text-sm font-bold shrink-0 shadow-2xs">
-                    {authState.userInitial}
+                  <div className="w-10 h-10 rounded-full bg-[#1A4B9F] text-white flex items-center justify-center text-sm font-bold shrink-0 shadow-2xs overflow-hidden">
+                    {authState.avatarUrl && !avatarError ? (
+                      <img
+                        src={authState.avatarUrl}
+                        alt={authState.displayName}
+                        className="w-full h-full object-cover"
+                        onError={() => setAvatarError(true)}
+                      />
+                    ) : (
+                      authState.userInitial
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#1A4B9F] dark:group-hover:text-blue-400 transition-colors truncate">
@@ -502,10 +562,18 @@ export default function Navbar({ activePage }: NavbarProps) {
                   </div>
                 </div>
                 <span className="text-xs font-semibold text-[#1A4B9F] dark:text-blue-400 flex items-center gap-0.5 shrink-0 ml-2">
-                  Buka Akun
+                  {authState.dashboardLabel}
                   <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full flex items-center justify-center gap-2 p-2.5 rounded-xl text-xs font-bold text-red-600 bg-red-50/70 hover:bg-red-100/80 dark:bg-red-950/30 dark:hover:bg-red-950/50 transition-colors cursor-pointer"
+              >
+                <LogOut size={15} />
+                <span>Keluar</span>
+              </button>
             </div>
           ) : (
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">

@@ -212,6 +212,8 @@ export default function DashboardPage() {
             cvData: a.cvData,
             jobData: a.job,
             videoUrl: a.video_url,
+            appliedAt: a.applied_at,
+            updatedAt: a.updated_at,
             overallVideoScore: a.ai_result?.skor_keseluruhan !== undefined && a.ai_result?.skor_keseluruhan !== null
               ? Number(a.ai_result.skor_keseluruhan)
               : (a.video_score !== undefined && a.video_score !== null ? Number(a.video_score) : undefined),
@@ -254,7 +256,6 @@ export default function DashboardPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{t.dashboard.title}</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t.dashboard.subtitle}</p>
         </div>
         <div className="flex items-center gap-2 bg-white dark:bg-slate-950 p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm">
           <div className="relative">
@@ -395,7 +396,53 @@ export default function DashboardPage() {
             Kelola Lowongan
           </Link>
         </div>
-        <div className="overflow-x-auto">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+          {activeJobs.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-500">
+              Tidak ada lowongan aktif.
+            </div>
+          ) : (
+            activeJobs.map((job, idx) => (
+              <div key={idx} className="p-4 space-y-2.5 hover:bg-slate-50/60 dark:hover:bg-slate-900/30 transition-colors">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                      {job.title}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                      <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold rounded">
+                        {job.department}
+                      </span>
+                      <span className="text-slate-400">&bull;</span>
+                      <span className="font-medium text-slate-500">{job.posted}</span>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/pipeline?jobTitle=${encodeURIComponent(job.title)}&stage=all`}
+                    className="shrink-0 text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 px-3 py-1.5 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
+                  >
+                    Lihat
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <span className="text-[10px] font-semibold text-slate-500">Pelamar</span>
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{job.applicants}</span>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-between">
+                    <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">Lolos AI</span>
+                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{job.passed}</span>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Dense Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead className="sticky top-0 bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 z-10 shadow-xs">
               <tr>

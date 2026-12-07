@@ -63,6 +63,8 @@ interface CandidateData {
   pelamar?: any;
   phone?: string;
   companyName?: string;
+  appliedAt?: string;
+  updatedAt?: string;
 }
 
 function formatDate(dateStr: string | null | undefined): string {
@@ -297,6 +299,8 @@ function PipelineContent() {
       pelamar: app.pelamar,
       phone: app.pelamar?.no_telepon || (app as any).cvData?.phone || (app as any).cv_document?.phone,
       companyName: app.job?.perusahaan?.nama_perusahaan || app.job?.nama_perusahaan || '',
+      appliedAt: app.applied_at,
+      updatedAt: app.updated_at,
     });
   };
 
@@ -665,7 +669,6 @@ function PipelineContent() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 border-b border-border pb-4 sm:pb-5">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-0.5 sm:mb-1 flex items-center gap-2">
-            <Briefcase size={22} className="text-primary shrink-0" />
             <span>{t.pipeline?.title || 'Pipeline & Evaluasi Pelamar'}</span>
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
@@ -972,8 +975,8 @@ function PipelineContent() {
 
       {/* ==================== VIEW 2: KANBAN BOARD VIEW ==================== */}
       {viewMode === 'kanban' && (
-        <div className="flex-1 overflow-x-auto pb-4 custom-scrollbar animate-in fade-in duration-200">
-          <div className="flex gap-6 items-start min-w-max h-full">
+        <div className="flex-1 pb-4 animate-in fade-in duration-200">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 xl:gap-4 items-stretch">
 
             {/* 1. UPLOAD CV */}
             <KanbanColumn stageKey="upload_cv" title={t.pipeline?.uploadCV || '1. Upload CV'} count={uploadCvApps.length}>
@@ -987,7 +990,7 @@ function PipelineContent() {
                   university={app.pelamar?.institusi_pendidikan || (app as any).cvData?.education?.[0]?.school}
                   stage="upload_cv"
                   status="processing"
-                  timeInfo="Otomatis Memproses AI..."
+                  timeInfo={formatDate(app.applied_at)}
                   onClick={() => openCandidateModal(app)}
                 />
               ))}
@@ -1042,7 +1045,7 @@ function PipelineContent() {
                     cvScore={cvScore}
                     threshold={threshold}
                     status={app.status === 'lolos_cv' ? undefined : (app.status === 'ditolak_sistem' ? undefined : 'processing')}
-                    timeInfo={t.pipeline?.cosineSimilarity || 'Perhitungan Relevansi AI'}
+                    timeInfo={formatDate(app.applied_at)}
                     customActions={actionButtons}
                     onClick={() => openCandidateModal(app)}
                   />
@@ -1060,7 +1063,7 @@ function PipelineContent() {
                   appliedJob={app.job?.judul_posisi}
                   stage="interview"
                   status="awaiting_video"
-                  timeInfo="Menunggu Jadwal/Video"
+                  timeInfo={formatDate(app.applied_at)}
                   onClick={() => openCandidateModal(app)}
                 />
               ))}
@@ -1083,11 +1086,7 @@ function PipelineContent() {
                     progressBar={isCurrentPolling}
                     progressText={pollMessage || 'Memproses Analisis AI...'}
                     progressPercent={pollProgress}
-                    timeInfo={
-                      isCurrentPolling
-                        ? (pollMessage ? pollMessage : 'Sedang Memproses AI...')
-                        : (app.video_url ? 'Video Siap Dianalisis' : 'Menunggu Video')
-                    }
+                    timeInfo={formatDate(app.applied_at)}
                     actionLabel={isCurrentAnalyzing ? undefined : "Jalankan Analisis Video"}
                     actionLoading={false}
                     onActionClick={() => handleAnalyzeVideo(app.id)}
@@ -1121,11 +1120,7 @@ function PipelineContent() {
                     appliedJob={app.job?.judul_posisi}
                     stage="human_validation"
                     status="needs_approval"
-                    timeInfo={
-                      isIntvLanjutan
-                        ? (intv?.tanggal ? `🗓️ ${formatDate(intv.tanggal)}` : 'Wawancara Terjadwal')
-                        : 'Menunggu Keputusan'
-                    }
+                    timeInfo={formatDate(app.applied_at)}
                     customActions={
                       isIntvLanjutan ? (
                         <span className="text-[9px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800 flex items-center gap-1">

@@ -1,4 +1,4 @@
-import { getApiUrl } from '@/lib/api';
+import { getApiUrl, getAuthToken, removeAuthToken } from '@/lib/api';
 import { useAppStore } from '@/lib/store/useAppStore';
 
 export const loginUser = async (email: string, password: string, role?: string) => {
@@ -40,7 +40,7 @@ export const loginUser = async (email: string, password: string, role?: string) 
  * Automatically injects the bearer token from the App Store.
  */
 export const fetchAuth = async (url: string, options: RequestInit = {}) => {
-  const token = useAppStore.getState().token || (typeof window !== 'undefined' ? localStorage.getItem('access_token') : null);
+  const token = getAuthToken() || useAppStore.getState().token;
   
   const headers = new Headers(options.headers || {});
   if (token) {
@@ -65,6 +65,8 @@ export const fetchAuth = async (url: string, options: RequestInit = {}) => {
   });
   
   if (res.status === 401) {
+    removeAuthToken();
+
     const isPublicPage = typeof window !== 'undefined' && 
       (window.location.pathname === '/' || 
        window.location.pathname === '/about' ||
@@ -74,8 +76,6 @@ export const fetchAuth = async (url: string, options: RequestInit = {}) => {
        window.location.pathname.startsWith('/companies/'));
 
     if (!isPublicPage) {
-      // Optional: auto-logout on 401
-      useAppStore.getState().logout();
       if (typeof window !== 'undefined') {
         const isPelamar = window.location.pathname.startsWith('/applicant');
         const isAdmin = window.location.pathname.startsWith('/admin');

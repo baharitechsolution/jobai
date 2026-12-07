@@ -47,9 +47,31 @@ export class ApiError extends Error {
   }
 }
 
+export function isTokenExpired(token: string): boolean {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded));
+    if (typeof payload?.exp === 'number') {
+      return payload.exp * 1000 <= Date.now();
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 export function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('access_token');
+  const token = localStorage.getItem('access_token');
+  if (!token) return null;
+  if (isTokenExpired(token)) {
+    removeAuthToken();
+    return null;
+  }
+  return token;
 }
 
 export function setAuthToken(token: string) {
@@ -134,6 +156,8 @@ export async function apiRequest<T = any>(
     });
 
     if (response.status === 401) {
+      removeAuthToken();
+
       const isPublicPage = typeof window !== 'undefined' &&
         (window.location.pathname === '/' ||
           window.location.pathname === '/about' ||
@@ -143,7 +167,6 @@ export async function apiRequest<T = any>(
           window.location.pathname.startsWith('/companies/'));
 
       if (!isPublicPage) {
-        removeAuthToken();
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
           const isPelamar = window.location.pathname.startsWith('/applicant');
           const isAdmin = window.location.pathname.startsWith('/admin');

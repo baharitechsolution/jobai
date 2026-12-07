@@ -4,7 +4,7 @@ export const dictionaries = {
       recruitmentPortal: 'Portal Rekrutmen',
       hrValidationSuite: 'Suite Validasi HR',
       createNewJob: 'Buat Pekerjaan Baru',
-      dashboard: 'Dasbor',
+      dashboard: 'Dashboard',
       candidatePipeline: 'Daftar Kandidat',
       jobOpenings: 'Lowongan Pekerjaan',
       aiInsights: 'Wawasan AI',
@@ -19,7 +19,7 @@ export const dictionaries = {
     },
     kampus: {
       portalName: 'Pusat Karir Universitas',
-      dashboardTitle: 'Dasbor Pusat Karir Universitas',
+      dashboardTitle: 'Dashboard Pusat Karir Universitas',
       dashboardSubtitle: 'Pantau karir mahasiswa terdaftar, tingkat pekerjaan, dan mitra perekrutan.',
       studentsTitle: 'Status Rekrutmen Mahasiswa',
       studentsSubtitle: 'Status perekrutan mahasiswa secara waktu-nyata di berbagai Perusahaan/UMKM.',
@@ -41,7 +41,7 @@ export const dictionaries = {
       viewDetails: 'Lihat Riwayat',
     },
     dashboard: {
-      title: 'Dasbor Eksekutif',
+      title: 'Dashboard Eksekutif',
       subtitle: 'Ringkasan tingkat tinggi untuk operasi rekrutmen dan validasi AI.',
       last30Days: '30 Hari Terakhir',
       exportReport: 'Ekspor Laporan',
@@ -84,7 +84,7 @@ export const dictionaries = {
     },
     pipeline: {
       search: 'Cari kandidat...',
-      title: 'Daftar Rekrutmen',
+      title: 'Daftar Kandidat',
       totalCandidates: 'Total Kandidat',
       inActiveStages: 'di tahap aktif',
       filter: 'Saring',
@@ -162,7 +162,7 @@ export const dictionaries = {
       publishJob: 'Publikasikan Pekerjaan',
       jobPublishedSuccess: 'Lowongan pekerjaan berhasil dipublikasikan!',
       backToPipeline: 'Kembali ke Daftar',
-      backToDashboard: 'Kembali ke Dasbor',
+      backToDashboard: 'Kembali ke Dashboard',
       backToPrevious: 'Kembali',
       viewPipeline: 'Lihat Daftar',
       editJob: 'Edit Pekerjaan',
@@ -588,7 +588,7 @@ export const dictionaries = {
       },
       auth: {
         loginTitle: 'Masuk ke Akun Pelamar',
-        loginSubtitle: 'Silakan masuk untuk melanjutkan ke dasbor Anda.',
+        loginSubtitle: 'Silakan masuk untuk melanjutkan ke dashboard Anda.',
         emailLabel: 'Alamat Email',
         emailPlaceholder: 'nama@email.com',
         passwordLabel: 'Password',
@@ -616,7 +616,7 @@ export const dictionaries = {
     },
     employerAuth: {
       loginTitle: 'Masuk ke Akun Perusahaan/UMKM',
-      loginSubtitle: 'Kelola proses rekrutmen dan seleksi kandidat secara efisien dari satu dasbor terpadu.',
+      loginSubtitle: 'Kelola proses rekrutmen dan seleksi kandidat secara efisien dari satu dashboard terpadu.',
       emailLabel: 'Email Resmi Perusahaan/UMKM',
       emailPlaceholder: 'nama@umkm.com',
       emailHelp: 'Gunakan alamat email resmi Perusahaan/UMKM Anda (bukan email pribadi).',

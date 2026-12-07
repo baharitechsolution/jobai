@@ -168,32 +168,33 @@ export function CandidateCard({
   return (
     <div 
       onClick={onClick}
-      className={`bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-200/90 dark:border-slate-800 shadow-2xs hover:shadow-md hover:border-primary/40 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer active:scale-[0.99] select-none group relative ${accent.border}`}
+      className={`bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-200/90 dark:border-slate-800 shadow-2xs hover:shadow-md hover:border-primary/40 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer active:scale-[0.99] select-none group relative overflow-hidden ${accent.border}`}
     >
       {/* Header: Avatar, Name, Role & Status */}
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-start gap-2.5 min-w-0">
         <div className={`w-8 h-8 rounded-lg ${accent.avatarBg} font-extrabold text-[11px] flex items-center justify-center shrink-0 border border-black/5 dark:border-white/10 shadow-2xs`}>
           {initials}
         </div>
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-1.5">
-            <h4 className="font-extrabold text-xs text-foreground truncate group-hover:text-primary transition-colors">
-              {name}
-            </h4>
-            {status && statusConfig[status] && (
-              <span className={`inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${statusConfig[status].className}`}>
-                {statusConfig[status].icon}
-                <span>{statusConfig[status].label}</span>
-              </span>
-            )}
-          </div>
-
+          <h4 className="font-extrabold text-xs text-foreground truncate group-hover:text-primary transition-colors">
+            {name}
+          </h4>
           <p className="text-[11px] font-medium text-muted-foreground truncate mt-0.5">
             {appliedJob || role}
           </p>
         </div>
       </div>
+
+      {/* Status Badge on its own clean row */}
+      {status && statusConfig[status] && (
+        <div className="mt-2">
+          <span className={`inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-md border max-w-full ${statusConfig[status].className}`}>
+            <span className="shrink-0">{statusConfig[status].icon}</span>
+            <span className="truncate">{statusConfig[status].label}</span>
+          </span>
+        </div>
+      )}
 
       {/* Education & Origin Institution (Clean single line) */}
       {(education || university) && (
@@ -247,7 +248,7 @@ export function CandidateCard({
       )}
 
       {/* Footer: Date / Time & Quick Action */}
-      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-border/50 mt-2.5 text-[10px] text-muted-foreground">
+      <div className="flex items-center justify-between flex-wrap gap-1.5 pt-2.5 border-t border-border/50 mt-2.5 text-[10px] text-muted-foreground">
         <div className="flex items-center gap-1 truncate font-medium">
           <Clock size={11} className="shrink-0 text-muted-foreground/70" />
           <span className="truncate">{timeInfo}</span>

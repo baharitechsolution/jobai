@@ -137,7 +137,7 @@ export default function CampusLoginPage() {
         localStorage.setItem('user_id', userId || '');
         localStorage.setItem('user_email', cleanEmail);
         localStorage.setItem('isCampusLoggedIn', 'true');
-        toast.success('Berhasil masuk! Mengalihkan ke Dasbor Universitas...');
+        toast.success('Berhasil masuk! Mengalihkan ke Dashboard Universitas...');
         router.push('/campus/dashboard');
       } else {
         setError('Respon login dari server tidak valid.');

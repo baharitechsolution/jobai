@@ -199,7 +199,7 @@ export default function CampusProfileModal({
       localStorage.setItem('campus_pic_phone', noTeleponPic.trim());
       localStorage.setItem('campus_profile_data', JSON.stringify(payload));
       localStorage.setItem('campus_profile_completed', 'true');
-      toast.success('Profil Perguruan Tinggi berhasil dilengkapi! Seluruh fitur Dasbor Kampus telah aktif.');
+      toast.success('Profil Perguruan Tinggi berhasil dilengkapi! Seluruh fitur Dashboard Kampus telah aktif.');
       onSuccess({ ...payload, logo_url: logoUrl });
       onClose();
     } catch (err: any) {
@@ -238,7 +238,7 @@ export default function CampusProfileModal({
             Lengkapi Profil Perguruan Tinggi
           </h2>
           <p className="text-xs sm:text-sm text-blue-100 mt-1 leading-relaxed">
-            Harap lengkapi seluruh data profil kampus di bawah ini untuk membuka akses penuh ke Dasbor Rekrutmen & Tracker Mahasiswa.
+            Harap lengkapi seluruh data profil kampus di bawah ini untuk membuka akses penuh ke Dashboard Rekrutmen & Tracker Mahasiswa.
           </p>
         </div>
 
@@ -471,7 +471,7 @@ export default function CampusProfileModal({
           <div className="p-4 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-2xl flex items-start gap-3">
             <ShieldAlert size={18} className="text-[#1A4B9F] dark:text-blue-400 shrink-0 mt-0.5" />
             <p className="text-[11px] text-[#1A4B9F] dark:text-blue-300 leading-relaxed font-medium">
-              Data profil ini digunakan untuk verifikasi resmi integrasi JOB-AI dengan universitas Anda. Seluruh fitur dasbor rekrutmen akan langsung aktif begitu profil disimpan.
+              Data profil ini digunakan untuk verifikasi resmi integrasi JOB-AI dengan universitas Anda. Seluruh fitur dashboard rekrutmen akan langsung aktif begitu profil disimpan.
             </p>
           </div>
 
@@ -483,7 +483,7 @@ export default function CampusProfileModal({
               className="w-full py-3.5 bg-[#1A4B9F] hover:bg-[#133878] active:bg-[#0f2a5a] text-white font-semibold text-sm rounded-full shadow-md shadow-[#1A4B9F]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <CheckCircle2 size={16} />
-              <span>{isLoading ? 'Menyimpan Profil...' : 'Simpan & Aktifkan Fitur Dasbor'}</span>
+              <span>{isLoading ? 'Menyimpan Profil...' : 'Simpan & Aktifkan Fitur Dashboard'}</span>
             </button>
           </div>
 

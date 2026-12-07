@@ -381,7 +381,7 @@ export default function KampusLayout({
   }
 
   const navItems = [
-    { name: t.sidebar?.dashboard || 'Dasbor Karir', href: '/campus/dashboard', icon: LayoutDashboard },
+    { name: t.sidebar?.dashboard || 'Dashboard Karir', href: '/campus/dashboard', icon: LayoutDashboard },
     { name: t.kampus?.studentsTitle || 'Data Mahasiswa', href: '/campus/students', icon: Users },
   ];
 
@@ -644,7 +644,7 @@ export default function KampusLayout({
                     </span>
                   </h4>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Anda wajib melengkapi profil kampus (Alamat, Website, Akreditasi & Kontak PIC) untuk dapat menggunakan fitur dasbor dan melacak mahasiswa.
+                    Anda wajib melengkapi profil kampus (Alamat, Website, Akreditasi & Kontak PIC) untuk dapat menggunakan fitur dashboard dan melacak mahasiswa.
                   </p>
                 </div>
               </div>
@@ -670,7 +670,7 @@ export default function KampusLayout({
                   <Lock size={28} />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base text-foreground">Fitur Dasbor Masih Terkunci</h3>
+                  <h3 className="font-extrabold text-base text-foreground">Fitur Dashboard Masih Terkunci</h3>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                     Selesaikan pengisian data profil perguruan tinggi untuk mengaktifkan seluruh analisis & melacak data penerimaan kerja mahasiswa.
                   </p>
@@ -704,7 +704,7 @@ export default function KampusLayout({
               </div>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed bg-muted/50 p-3 rounded-2xl border border-border">
-              Anda perlu melakukan login kembali untuk dapat mengelola data mahasiswa dan dasbor kampus.
+              Anda perlu melakukan login kembali untuk dapat mengelola data mahasiswa dan dashboard kampus.
             </p>
             <div className="flex items-center justify-end gap-2.5 pt-1">
               <button 

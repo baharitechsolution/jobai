@@ -72,7 +72,7 @@ export default function KampusSupportPage() {
     },
     {
       q: 'Bagaimana cara mengetahui Perusahaan/UMKM mana saja yang merekrut mahasiswa dari kampus kami?',
-      a: 'Seluruh Perusahaan/UMKM yang membuka lowongan pekerjaan dan menerima lamaran dari mahasiswa/alumni kampus Anda akan terdata secara otomatis pada Dasbor Karir, Distribusi Karir per Fakultas, serta Laporan PDF Mahasiswa.'
+      a: 'Seluruh Perusahaan/UMKM yang membuka lowongan pekerjaan dan menerima lamaran dari mahasiswa/alumni kampus Anda akan terdata secara otomatis pada Dashboard Karir, Distribusi Karir per Fakultas, serta Laporan PDF Mahasiswa.'
     },
     {
       q: 'Bagaimana standar keamanan dan kerahasiaan data pribadi mahasiswa?',

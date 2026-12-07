@@ -402,7 +402,7 @@ function CreateJobForm() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Job Title */}
-            <div className="col-span-2">
+            <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-foreground mb-2">
                 {t.jobs.jobTitle} <span className="text-rose-500">*</span>
               </label>
@@ -482,17 +482,17 @@ function CreateJobForm() {
               <label className="block text-xs font-semibold text-foreground mb-2">
                 {t.jobs.workLocation} <span className="text-rose-500">*</span>
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <select
                   value={workMode}
                   onChange={(e) => { setWorkMode(e.target.value); setValidationErrors(prev => ({...prev, workMode: ''})); }}
-                  className={`w-1/3 px-3 py-2.5 bg-muted/30 border rounded-lg text-sm text-foreground focus:outline-none transition-all ${validationErrors.workMode ? 'border-rose-500 focus:border-rose-500' : 'border-border focus:border-primary'}`}
+                  className={`w-full sm:w-1/3 px-3 py-2.5 bg-muted/30 border rounded-lg text-sm text-foreground focus:outline-none transition-all ${validationErrors.workMode ? 'border-rose-500 focus:border-rose-500' : 'border-border focus:border-primary'}`}
                 >
                   <option value="hybrid">Hybrid</option>
                   <option value="remote">Remote</option>
                   <option value="onsite">On-site</option>
                 </select>
-                <div className="w-2/3">
+                <div className="w-full sm:w-2/3">
                   <input
                     type="text"
                     value={location}
@@ -927,7 +927,7 @@ function CreateJobForm() {
               {validationErrors.salaryMax && <p className="text-rose-500 text-[10px] mt-1.5 font-medium">{validationErrors.salaryMax}</p>}
             </div>
 
-            <div className="col-span-2 flex items-center gap-2">
+            <div className="md:col-span-2 flex items-center gap-2">
               <input
                 type="checkbox"
                 id="showSalary"
@@ -1034,41 +1034,41 @@ function CreateJobForm() {
         </div>
 
         {/* Sticky Action Footer Bar */}
-        <div className="fixed bottom-0 left-0 md:left-64 right-0 z-40 bg-card/90 backdrop-blur-md border-t border-border py-3.5 px-6 md:px-8 shadow-xl transition-all">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="fixed bottom-0 left-0 md:left-64 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border py-3 px-4 sm:px-6 md:px-8 shadow-xl transition-all">
+          <div className="max-w-7xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => router.back()}
-              className="px-4 py-2.5 border border-border hover:bg-muted text-foreground text-xs font-semibold rounded-lg transition-colors"
+              className="px-3 sm:px-4 py-2 sm:py-2.5 border border-border hover:bg-muted text-foreground text-[11px] sm:text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               Batal
             </button>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 flex-1 sm:flex-none justify-end">
               <button
                 type="button"
                 onClick={() => handlePublish(undefined, 'draft')}
                 disabled={isSubmitting}
-                className="px-5 py-2.5 border border-border hover:bg-muted text-foreground text-xs font-semibold rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+                className="px-3 sm:px-5 py-2 sm:py-2.5 border border-border hover:bg-muted text-foreground text-[11px] sm:text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-50 whitespace-nowrap"
               >
-                <Save size={16} />
-                {t.jobs.saveDraft}
+                <Save size={15} className="shrink-0" />
+                <span>{t.jobs.saveDraft}</span>
               </button>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-6 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-lg transition-colors flex items-center gap-2 shadow-md disabled:opacity-50"
+                className="px-3.5 sm:px-6 py-2 sm:py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground text-[11px] sm:text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 sm:gap-2 shadow-md disabled:opacity-50 whitespace-nowrap"
               >
                 {isSubmitting ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
-                    Memproses...
+                    <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin shrink-0"></div>
+                    <span>Memproses...</span>
                   </>
                 ) : (
                   <>
-                    <Send size={16} />
-                    {t.jobs.publishJob}
+                    <Send size={15} className="shrink-0" />
+                    <span>{t.jobs.publishJob}</span>
                   </>
                 )}
               </button>

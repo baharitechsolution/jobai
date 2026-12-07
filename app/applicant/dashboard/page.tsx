@@ -1363,7 +1363,7 @@ function DashboardContent() {
           {/* LEFT COLUMN: SELECTABLE JOB CARDS LIST (~38% Width / 5 Cols) */}
           <div className="lg:col-span-5 space-y-4">
 
-            {/* Dasbor Karir Anda Header Card (Matching Lowongan Terbaru on Landing Page) */}
+            {/* Dashboard Karir Anda Header Card (Matching Lowongan Terbaru on Landing Page) */}
             <div className="bg-white dark:bg-slate-900 px-3.5 py-3 sm:px-5 sm:py-4 rounded-xl sm:rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
