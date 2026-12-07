@@ -11,7 +11,8 @@ import { Pagination } from '@/components/ui/DataTable';
 import {
   Users, Search, GraduationCap, CheckCircle2, XCircle, Clock,
   Building2, Eye, FileText, X,
-  Download, Video, Play, RefreshCw, FileCheck, VideoOff, AlertCircle, Calendar, ArrowRight
+  Download, Video, Play, RefreshCw, FileCheck, VideoOff, AlertCircle, Calendar, ArrowRight,
+  MapPin, Globe, Phone, Briefcase, ExternalLink
 } from 'lucide-react';
 
 interface ApplicationHistory {
@@ -36,6 +37,8 @@ interface StudentItem {
   major: string;
   gpa: number;
   batch: string;
+  studentType: 'aktif' | 'alumni';
+  graduationYear?: string;
   email?: string;
   phone?: string;
   location?: string;
@@ -75,21 +78,31 @@ function KampusMahasiswaContent() {
   const [searchInput, setSearchInput] = useState(initialKeyword);
   const [searchQuery, setSearchQuery] = useState(initialKeyword);
   const [majorFilter, setMajorFilter] = useState(searchParams.get('major') || 'All');
+  const [studentTypeFilter, setStudentTypeFilter] = useState<'all' | 'aktif' | 'alumni'>((searchParams.get('type') as any) || 'all');
+  const [yearFilter, setYearFilter] = useState(searchParams.get('year') || 'All');
   const [statusFilter, setStatusFilter] = useState<'all' | 'hired' | 'in_progress' | 'rejected'>((searchParams.get('status') as any) || 'all');
   const [startDate, setStartDate] = useState(searchParams.get('startDate') || '');
   const [endDate, setEndDate] = useState(searchParams.get('endDate') || '');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6;
+  const itemsPerPage = 10;
 
   useEffect(() => {
     const kw = searchParams.get('keyword') || '';
+    const qType = searchParams.get('type');
+    const resolvedType: 'all' | 'aktif' | 'alumni' = qType === 'aktif' || qType === 'alumni' ? qType : 'all';
+    const qYear = searchParams.get('year') || 'All';
     setSearchInput(kw);
     setSearchQuery(kw);
+    setStudentTypeFilter((prev) => {
+      if (prev !== resolvedType) setYearFilter('All');
+      return resolvedType;
+    });
+    if (qYear) setYearFilter(qYear);
   }, [searchParams]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, majorFilter, statusFilter, startDate, endDate]);
+  }, [searchQuery, majorFilter, studentTypeFilter, yearFilter, statusFilter, startDate, endDate]);
 
   const updateUrlParams = (updates: Record<string, string>) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -105,6 +118,56 @@ function KampusMahasiswaContent() {
   const [selectedStudent, setSelectedStudent] = useState<StudentItem | null>(null);
   const [modalTab, setModalTab] = useState<'applications' | 'cv' | 'video'>('applications');
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
+
+  const [companyModalOpen, setCompanyModalOpen] = useState(false);
+  const [companyModalTarget, setCompanyModalTarget] = useState<{ name: string; role: string }>({ name: '', role: '' });
+  const [companyDetailLoading, setCompanyDetailLoading] = useState(false);
+  const [companyDetailData, setCompanyDetailData] = useState<any>(null);
+  const verifiedCompaniesCache = React.useRef<any[] | null>(null);
+
+  const openCompanyDetailModal = async (companyName: string, targetRole: string) => {
+    if (!companyName || companyName === '-') return;
+    setCompanyModalTarget({ name: companyName, role: targetRole || '-' });
+    setCompanyDetailData(null);
+    setCompanyModalOpen(true);
+    setCompanyDetailLoading(true);
+
+    try {
+      let list = verifiedCompaniesCache.current;
+      if (!list) {
+        const resAll = await fetch(getApiUrl('/perusahaan/verified'));
+        if (resAll.ok) {
+          const data = await resAll.json();
+          list = Array.isArray(data) ? data : (data?.data || []);
+          verifiedCompaniesCache.current = list;
+        } else {
+          list = [];
+        }
+      }
+
+      const targetLower = companyName.toLowerCase().trim();
+      const matched = (list || []).find((c: any) => {
+        const cName = String(c.nama_perusahaan || '').toLowerCase().trim();
+        return cName === targetLower || cName.includes(targetLower) || targetLower.includes(cName);
+      });
+
+      if (matched?.id) {
+        const resDetail = await fetch(getApiUrl(`/perusahaan/${matched.id}`));
+        if (resDetail.ok) {
+          const detail = await resDetail.json();
+          setCompanyDetailData(detail);
+        } else {
+          setCompanyDetailData(matched);
+        }
+      } else {
+        setCompanyDetailData(null);
+      }
+    } catch {
+      setCompanyDetailData(null);
+    } finally {
+      setCompanyDetailLoading(false);
+    }
+  };
 
   const handleDownloadCv = (student: StudentItem) => {
     const cleanName = student.name.replace(/\s+/g, '_');
@@ -409,7 +472,32 @@ function KampusMahasiswaContent() {
             const rawMajor = matchedEd.major || matchedEd.jurusan || matchedEd.program_studi || matchedEd.degree || u.profil?.jurusan || 'Teknik Informatika (S1)';
             const majorName = normalizeMajorName(rawMajor);
             const parsedGpa = parseFloat(matchedEd.gpa || u.profil?.ipk || '0');
-            const batchPeriod = matchedEd.period ? matchedEd.period.split('-')[0].trim() : (u.profil?.angkatan || '-');
+            const parseEduPeriod = (periodRaw?: string, fallbackBatch?: string) => {
+              const raw = String(periodRaw || '').trim();
+              const currentYear = new Date().getFullYear();
+              const parts = raw.split(/\s*[-–—]\s*/);
+              const startMatch = (parts[0] || '').match(/\d{4}/);
+              const startYear = startMatch ? startMatch[0] : (fallbackBatch || '-');
+              const endPart = (parts[1] || '').trim().toLowerCase();
+              const isOngoingWord = !endPart || /sekarang|present|current|aktif|now|ongoing/i.test(endPart);
+              const endMatch = endPart.match(/\d{4}/);
+              const endYearNum = endMatch ? parseInt(endMatch[0], 10) : null;
+
+              if (!isOngoingWord && endYearNum && endYearNum <= currentYear) {
+                return {
+                  studentType: 'alumni' as const,
+                  batch: startYear,
+                  graduationYear: String(endYearNum),
+                };
+              }
+              return {
+                studentType: 'aktif' as const,
+                batch: startYear,
+                graduationYear: endYearNum ? String(endYearNum) : '',
+              };
+            };
+            const eduPeriodInfo = parseEduPeriod(matchedEd.period, u.profil?.angkatan);
+            const batchPeriod = eduPeriodInfo.batch;
 
             const parsedApplications: ApplicationHistory[] = Array.isArray(u.applications) && u.applications.length > 0 ? u.applications.map((app: any) => {
               const rawSt = String(app.status || app.rawStatus || '').toLowerCase().trim();
@@ -535,6 +623,8 @@ function KampusMahasiswaContent() {
               major: majorName,
               gpa: isNaN(parsedGpa) ? 0 : parsedGpa,
               batch: batchPeriod,
+              studentType: eduPeriodInfo.studentType,
+              graduationYear: eduPeriodInfo.graduationYear,
               email: u.email || u.profil?.email,
               phone: u.profil?.no_telepon || u.profil?.telepon || u.profil?.phone,
               location: u.profil?.alamat || u.profil?.domisili || u.profil?.lokasi,
@@ -703,6 +793,7 @@ function KampusMahasiswaContent() {
                 major: majorName,
                 gpa: parseFloat(matchedEd.gpa) || 0,
                 batch: matchedEd.period ? matchedEd.period.split('-')[0].trim() : '-',
+                studentType: 'aktif',
                 email: cv.email,
                 phone: cv.phone,
                 location: cv.location,
@@ -751,8 +842,26 @@ function KampusMahasiswaContent() {
     new Set(students.map(s => s.major).filter(m => m && m !== '-' && m !== 'Tanpa Jurusan'))
   );
 
-  // Base filtering (Fakultas / Major, Search Query, Date Range) WITHOUT statusFilter
+  // Dynamically extract unique years based on studentTypeFilter (Tahun Lulus for Alumni, Angkatan for Aktif)
+  const availableYears = Array.from(
+    new Set(
+      students
+        .filter(s => studentTypeFilter === 'all' || s.studentType === studentTypeFilter)
+        .map(s => (studentTypeFilter === 'alumni' ? s.graduationYear : s.batch))
+        .filter((y): y is string => Boolean(y && y !== '-' && /^\d{4}$/.test(y)))
+    )
+  ).sort((a, b) => b.localeCompare(a));
+
+  // Base filtering (Type, Year, Fakultas / Major, Search Query, Date Range) WITHOUT statusFilter
   const baseFilteredStudents = students.filter(s => {
+    const matchesType = studentTypeFilter === 'all' || s.studentType === studentTypeFilter;
+    const matchesYear =
+      yearFilter === 'All' ||
+      (studentTypeFilter === 'alumni'
+        ? s.graduationYear === yearFilter
+        : studentTypeFilter === 'aktif'
+          ? s.batch === yearFilter
+          : s.batch === yearFilter || s.graduationYear === yearFilter);
     const matchesMajor = majorFilter === 'All' || s.major.toLowerCase().includes(majorFilter.toLowerCase());
     const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.major.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -806,7 +915,7 @@ function KampusMahasiswaContent() {
       });
     })();
 
-    return matchesMajor && matchesSearch && matchesDate;
+    return matchesType && matchesYear && matchesMajor && matchesSearch && matchesDate;
   });
 
   // Final filtered list for table (includes statusFilter)
@@ -1000,10 +1109,18 @@ function KampusMahasiswaContent() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-5">
         <div>
           <h1 className="text-2xl font-bold text-foreground mb-1">
-            {t.kampus?.studentsTitle || 'Status Rekrutmen Mahasiswa'}
+            {studentTypeFilter === 'alumni'
+              ? 'Data Alumni'
+              : studentTypeFilter === 'aktif'
+                ? 'Data Mahasiswa Aktif'
+                : 'Data Mahasiswa & Alumni'}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {t.kampus?.studentsSubtitle || 'Status penerimaan kerja mahasiswa secara real-time di berbagai Perusahaan/UMKM.'}
+            {studentTypeFilter === 'alumni'
+              ? 'Pantau lulusan universitas beserta filter tahun lulus dan status rekrutmennya.'
+              : studentTypeFilter === 'aktif'
+                ? 'Pantau mahasiswa aktif berdasarkan angkatan tahun dan status rekrutmennya.'
+                : (t.kampus?.studentsSubtitle || 'Status penerimaan kerja mahasiswa dan alumni secara real-time di berbagai Perusahaan/UMKM.')}
           </p>
         </div>
 
@@ -1021,7 +1138,7 @@ function KampusMahasiswaContent() {
       <div className="bg-card p-4 sm:p-5 rounded-xl border border-border shadow-sm space-y-4">
 
         {/* Row 1: Status Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar border-b border-border/60 pb-3">
+        <div className="flex items-center gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] border-b border-border/60 pb-3">
           {[
             { id: 'all', label: 'Semua Mahasiswa', count: countAll },
             { id: 'hired', label: 'Diterima Kerja', count: countHired },
@@ -1080,16 +1197,39 @@ function KampusMahasiswaContent() {
             }}
             className="px-3.5 py-2.5 bg-muted/30 border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:border-[#1A4B9F] cursor-pointer shrink-0"
           >
-            <option value="All">Semua Fakultas ({students.length})</option>
+            <option value="All">Semua Fakultas ({students.filter(s => studentTypeFilter === 'all' || s.studentType === studentTypeFilter).length})</option>
             {availableMajors.map((m, idx) => (
               <option key={idx} value={m}>{m}</option>
             ))}
           </select>
 
+          {/* Dropdown Tahun Lulus (Alumni) / Angkatan Tahun (Mahasiswa Aktif) */}
+          <select
+            value={yearFilter}
+            onChange={(e) => {
+              setYearFilter(e.target.value);
+              updateUrlParams({ year: e.target.value });
+            }}
+            className="px-3.5 py-2.5 bg-muted/30 border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:border-[#1A4B9F] cursor-pointer shrink-0"
+          >
+            <option value="All">
+              {studentTypeFilter === 'alumni'
+                ? 'Semua Tahun Lulus'
+                : studentTypeFilter === 'aktif'
+                  ? 'Semua Angkatan'
+                  : 'Semua Tahun'}
+            </option>
+            {availableYears.map((yr) => (
+              <option key={yr} value={yr}>
+                {studentTypeFilter === 'alumni' ? `Lulus ${yr}` : `Angkatan ${yr}`}
+              </option>
+            ))}
+          </select>
+
           {/* Date Range Picker (DD/MM/YYYY - Auto Filter) */}
-          <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus-within:border-[#1A4B9F] shrink-0">
+          <div className="flex items-center justify-between md:justify-start gap-2 px-3 py-2 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus-within:border-[#1A4B9F] shrink-0 w-full md:w-auto">
             <Calendar size={15} className="text-muted-foreground shrink-0" />
-            <div className="relative flex items-center">
+            <div className="relative flex items-center flex-1 md:flex-none justify-center">
               <input
                 type="date"
                 value={startDate}
@@ -1099,7 +1239,7 @@ function KampusMahasiswaContent() {
                   setStartDate(val);
                   updateUrlParams({ keyword: searchQuery, major: majorFilter, status: statusFilter, startDate: val, endDate });
                 }}
-                className="bg-transparent text-xs text-foreground focus:outline-none cursor-pointer p-0 border-none w-28 text-center font-medium [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                className="bg-transparent text-xs text-foreground focus:outline-none cursor-pointer p-0 border-none w-full md:w-28 text-center font-medium [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                 title="Tanggal Mulai (dd/mm/yyyy)"
               />
             </div>
@@ -1107,7 +1247,7 @@ function KampusMahasiswaContent() {
               <ArrowRight size={11} className="text-muted-foreground" />
               <span>s.d.</span>
             </div>
-            <div className="relative flex items-center">
+            <div className="relative flex items-center flex-1 md:flex-none justify-center">
               <input
                 type="date"
                 value={endDate}
@@ -1117,7 +1257,7 @@ function KampusMahasiswaContent() {
                   setEndDate(val);
                   updateUrlParams({ keyword: searchQuery, major: majorFilter, status: statusFilter, startDate, endDate: val });
                 }}
-                className="bg-transparent text-xs text-foreground focus:outline-none cursor-pointer p-0 border-none w-28 text-center font-medium [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                className="bg-transparent text-xs text-foreground focus:outline-none cursor-pointer p-0 border-none w-full md:w-28 text-center font-medium [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                 title="Tanggal Akhir (dd/mm/yyyy)"
               />
             </div>
@@ -1125,14 +1265,104 @@ function KampusMahasiswaContent() {
         </div>
       </div>
 
-      {/* Student Table */}
+      {/* Student List / Table */}
       <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-border">
+          {filteredStudents.length === 0 ? (
+            <div className="p-6 text-center text-muted-foreground font-medium">
+              <GraduationCap size={32} className="mx-auto mb-2 opacity-50 text-[#1A4B9F]" />
+              <p className="font-bold text-sm text-foreground">Belum Ada Mahasiswa Terdaftar untuk {campusName}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Data mahasiswa akan otomatis muncul saat pelamar mencantumkan <strong className="text-foreground">{campusName}</strong> pada riwayat pendidikan (riwayat_pendidikan) CV mereka.
+              </p>
+            </div>
+          ) : (
+            paginatedStudents.map((s, idx) => (
+              <div key={s.id} className="p-4 space-y-3 hover:bg-muted/20 transition-colors">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-[11px] font-bold text-muted-foreground w-5 text-center shrink-0">
+                      {(safeCurrentPage - 1) * itemsPerPage + idx + 1}.
+                    </span>
+                    <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-950 text-[#1A4B9F] dark:text-blue-300 font-bold flex items-center justify-center text-xs border border-blue-300 shrink-0">
+                      {s.name.charAt(0)}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-foreground truncate">{s.name}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {s.studentType === 'alumni'
+                          ? `Alumni • Lulus ${s.graduationYear || '-'}`
+                          : `Mahasiswa Aktif • Angkatan ${s.batch}`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="shrink-0">
+                    {s.primaryStatus === 'hired' && (
+                      <span className="px-2 py-0.5 bg-emerald-100 text-emerald-950 font-bold border border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-700 text-[10px] rounded-full inline-flex items-center gap-1 whitespace-nowrap">
+                        <CheckCircle2 size={10} />
+                        Diterima
+                      </span>
+                    )}
+                    {s.primaryStatus === 'in_progress' && (
+                      <span className="px-2 py-0.5 bg-blue-100 text-blue-950 font-bold border border-blue-300 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-700 text-[10px] rounded-full inline-flex items-center gap-1 whitespace-nowrap">
+                        <Clock size={10} />
+                        Seleksi
+                      </span>
+                    )}
+                    {s.primaryStatus === 'rejected' && (
+                      <span className="px-2 py-0.5 bg-rose-100 text-rose-950 font-bold border border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-700 text-[10px] rounded-full inline-flex items-center gap-1 whitespace-nowrap">
+                        <XCircle size={10} />
+                        Belum Lolos
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-foreground truncate">{s.major}</span>
+                    <span className="font-bold text-[#1A4B9F] dark:text-blue-400 shrink-0">
+                      IPK: {s.gpa ? s.gpa : '-'}
+                    </span>
+                  </div>
+                  {(s.targetCompany && s.targetCompany !== '-') || (s.targetRole && s.targetRole !== '-') ? (
+                    <button
+                      type="button"
+                      onClick={() => openCompanyDetailModal(s.targetCompany, s.targetRole)}
+                      className="pt-1.5 border-t border-border/50 w-full text-left group cursor-pointer"
+                      title="Klik untuk melihat detail Perusahaan/UMKM"
+                    >
+                      <p className="font-bold text-[#1A4B9F] dark:text-blue-400 group-hover:underline truncate flex items-center gap-1">
+                        <span className="truncate">{s.targetCompany}</span>
+                        <ExternalLink size={11} className="shrink-0 opacity-75" />
+                      </p>
+                      <p className="text-[11px] text-muted-foreground truncate">{s.targetRole}</p>
+                    </button>
+                  ) : null}
+                </div>
+
+                <button
+                  onClick={() => openStudentModal(s)}
+                  className="w-full py-2 px-3 bg-[#1A4B9F] hover:bg-[#133878] text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
+                >
+                  <Eye size={14} />
+                  <span>Lihat CV & Video</span>
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-muted/50 text-muted-foreground border-b border-border font-bold">
-                <th className="px-4 py-3.5 align-middle w-[25%] font-bold">NAMA MAHASISWA</th>
-                <th className="px-4 py-3.5 align-middle w-[23%] font-bold">FAKULTAS / JURUSAN</th>
+                <th className="px-4 py-3.5 align-middle w-[5%] font-bold text-center">NO</th>
+                <th className="px-4 py-3.5 align-middle w-[23%] font-bold">NAMA MAHASISWA</th>
+                <th className="px-4 py-3.5 align-middle w-[20%] font-bold">FAKULTAS / JURUSAN</th>
                 <th className="px-4 py-3.5 align-middle w-[10%] font-bold text-center">IPK</th>
                 <th className="px-4 py-3.5 align-middle w-[22%] font-bold">PERUSAHAAN/UMKM TARGET & POSISI</th>
                 <th className="px-4 py-3.5 align-middle w-[12%] font-bold text-center">STATUS REKRUTMEN</th>
@@ -1142,7 +1372,7 @@ function KampusMahasiswaContent() {
             <tbody className="divide-y divide-border">
               {filteredStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-muted-foreground font-medium">
+                  <td colSpan={7} className="p-8 text-center text-muted-foreground font-medium">
                     <GraduationCap size={32} className="mx-auto mb-2 opacity-50 text-[#1A4B9F]" />
                     <p className="font-bold text-sm text-foreground">Belum Ada Mahasiswa Terdaftar untuk {campusName}</p>
                     <p className="text-xs text-muted-foreground mt-1">
@@ -1151,8 +1381,13 @@ function KampusMahasiswaContent() {
                   </td>
                 </tr>
               ) : (
-                paginatedStudents.map((s) => (
+                paginatedStudents.map((s, idx) => (
                   <tr key={s.id} className="hover:bg-muted/30 transition-colors">
+
+                    {/* Nomor Urut */}
+                    <td className="px-4 py-3.5 align-middle text-center font-semibold text-muted-foreground">
+                      {(safeCurrentPage - 1) * itemsPerPage + idx + 1}
+                    </td>
 
                     {/* Name + Avatar */}
                     <td className="px-4 py-3.5 align-middle font-bold text-foreground">
@@ -1162,7 +1397,11 @@ function KampusMahasiswaContent() {
                         </div>
                         <div>
                           <p className="font-bold text-foreground">{s.name}</p>
-                          <p className="text-[10px] text-muted-foreground">Angkatan {s.batch}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {s.studentType === 'alumni'
+                              ? `Alumni • Lulus ${s.graduationYear || '-'}`
+                              : `Mahasiswa Aktif • Angkatan ${s.batch}`}
+                          </p>
                         </div>
                       </div>
                     </td>
@@ -1178,10 +1417,18 @@ function KampusMahasiswaContent() {
                       {(!s.targetCompany || s.targetCompany === '-') && (!s.targetRole || s.targetRole === '-') ? (
                         <span className="text-muted-foreground font-semibold text-xs">-</span>
                       ) : (
-                        <div className="min-w-0">
-                          <p className="font-bold text-foreground truncate">{s.targetCompany}</p>
+                        <button
+                          type="button"
+                          onClick={() => openCompanyDetailModal(s.targetCompany, s.targetRole)}
+                          className="min-w-0 text-left group cursor-pointer max-w-full"
+                          title="Klik untuk melihat detail Perusahaan/UMKM"
+                        >
+                          <p className="font-bold text-foreground group-hover:text-[#1A4B9F] dark:group-hover:text-blue-400 group-hover:underline truncate flex items-center gap-1">
+                            <span className="truncate">{s.targetCompany}</span>
+                            <ExternalLink size={11} className="shrink-0 opacity-60 group-hover:opacity-100" />
+                          </p>
                           <p className="text-[10px] text-muted-foreground truncate">{s.targetRole}</p>
-                        </div>
+                        </button>
                       )}
                     </td>
 
@@ -1238,8 +1485,8 @@ function KampusMahasiswaContent() {
 
       {/* Student Detail Modal (CV, Video & Recruitment History) */}
       {selectedStudent && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-card text-card-foreground border border-border rounded-2xl max-w-3xl w-full p-6 space-y-6 shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto custom-scrollbar">
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-2.5 sm:p-4 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-card text-card-foreground border border-border rounded-2xl max-w-3xl w-full p-4 sm:p-6 space-y-5 sm:space-y-6 shadow-2xl overflow-hidden max-h-[92vh] sm:max-h-[90vh] overflow-y-auto custom-scrollbar">
 
             {/* Modal Header */}
             <div className="flex justify-between items-start border-b border-border pb-4">
@@ -1726,6 +1973,160 @@ function KampusMahasiswaContent() {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* Company Detail Modal */}
+      {companyModalOpen && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-2.5 sm:p-4 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-card text-card-foreground border border-border rounded-2xl max-w-2xl w-full p-4 sm:p-6 space-y-5 shadow-2xl max-h-[92vh] sm:max-h-[90vh] overflow-y-auto custom-scrollbar">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-[#1A4B9F] dark:text-blue-400 font-extrabold text-sm flex items-center justify-center shrink-0 overflow-hidden">
+                  {companyDetailData?.logo_url ? (
+                    <img
+                      src={getMediaUrl(companyDetailData.logo_url)}
+                      alt={companyModalTarget.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    companyModalTarget.name.replace(/^(PT\.|CV\.|PT|CV)\s*/i, '').trim().slice(0, 2).toUpperCase() || <Building2 size={20} />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-base sm:text-lg text-foreground truncate">
+                    {companyDetailData?.nama_perusahaan || companyModalTarget.name}
+                  </h3>
+                  <p className="text-xs text-muted-foreground truncate flex items-center gap-1.5 mt-0.5">
+                    <Briefcase size={12} className="shrink-0 text-[#1A4B9F]" />
+                    <span>Posisi Target: <strong className="text-foreground">{companyModalTarget.role}</strong></span>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCompanyModalOpen(false)}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {companyDetailLoading ? (
+              <div className="py-10 flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
+                <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-[#1A4B9F]"></div>
+                <span>Memuat detail Perusahaan/UMKM...</span>
+              </div>
+            ) : companyDetailData ? (
+              <div className="space-y-4 text-xs">
+                {/* Key Meta Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-3 rounded-xl bg-muted/30 border border-border space-y-1">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase">Industri & Skala</span>
+                    <p className="font-bold text-foreground">
+                      {companyDetailData.industri || '-'} {companyDetailData.ukuran ? `• ${companyDetailData.ukuran}` : ''}
+                    </p>
+                    {companyDetailData.tahun_berdiri && (
+                      <p className="text-[11px] text-muted-foreground">Berdiri sejak {companyDetailData.tahun_berdiri}</p>
+                    )}
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-muted/30 border border-border space-y-1">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase">Lokasi</span>
+                    <p className="font-bold text-foreground flex items-start gap-1.5">
+                      <MapPin size={13} className="shrink-0 text-[#1A4B9F] mt-0.5" />
+                      <span>
+                        {[companyDetailData.kota, companyDetailData.provinsi].filter(Boolean).join(', ') || '-'}
+                      </span>
+                    </p>
+                    {companyDetailData.alamat && (
+                      <p className="text-[11px] text-muted-foreground line-clamp-2">{companyDetailData.alamat}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Contact & Website */}
+                {(companyDetailData.website_url || companyDetailData.no_telepon) && (
+                  <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-muted/20 border border-border">
+                    {companyDetailData.no_telepon && (
+                      <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                        <Phone size={13} className="text-[#1A4B9F]" />
+                        {companyDetailData.no_telepon}
+                      </span>
+                    )}
+                    {companyDetailData.website_url && (
+                      <a
+                        href={companyDetailData.website_url.startsWith('http') ? companyDetailData.website_url : `https://${companyDetailData.website_url}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-bold text-[#1A4B9F] dark:text-blue-400 hover:underline"
+                      >
+                        <Globe size={13} />
+                        <span>{companyDetailData.website_url}</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {/* Description */}
+                {companyDetailData.deskripsi && (
+                  <div className="space-y-1.5">
+                    <h4 className="font-bold text-foreground">Tentang Perusahaan/UMKM</h4>
+                    <p className="text-muted-foreground leading-relaxed whitespace-pre-line">
+                      {companyDetailData.deskripsi}
+                    </p>
+                  </div>
+                )}
+
+                {/* Active Jobs if returned */}
+                {Array.isArray(companyDetailData.jobs) && companyDetailData.jobs.length > 0 && (
+                  <div className="space-y-2 pt-2 border-t border-border">
+                    <h4 className="font-bold text-foreground">
+                      Lowongan Aktif ({companyDetailData.jobs.length})
+                    </h4>
+                    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                      {companyDetailData.jobs.map((job: any) => (
+                        <div
+                          key={job.id}
+                          className="p-2.5 rounded-xl bg-muted/30 border border-border flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-bold text-foreground truncate">{job.judul_posisi}</p>
+                            <p className="text-[11px] text-muted-foreground truncate">
+                              {job.lokasi_kerja || 'On-site'} &bull; {job.kota || companyDetailData.kota || 'Indonesia'}
+                            </p>
+                          </div>
+                          {job.tipe_pekerjaan && (
+                            <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-[#1A4B9F] dark:text-blue-300 font-bold text-[10px] shrink-0">
+                              {job.tipe_pekerjaan}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="py-6 text-center text-xs text-muted-foreground space-y-1">
+                <Building2 size={28} className="mx-auto opacity-40" />
+                <p className="font-bold text-foreground">{companyModalTarget.name}</p>
+                <p>Detail profil lengkap perusahaan belum tersedia di direktori publik.</p>
+              </div>
+            )}
+
+            {/* Footer */}
+            <div className="flex justify-end pt-2 border-t border-border">
+              <button
+                type="button"
+                onClick={() => setCompanyModalOpen(false)}
+                className="px-5 py-2 bg-muted hover:bg-muted/80 text-foreground font-bold text-xs rounded-xl transition-colors cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -128,8 +128,12 @@ export default function KampusDashboardPage() {
       : '';
 
     try {
-      // 1. Fetch campus profile to get exact university name
-      const profileData = await api.get('/users/profile').catch(() => null);
+      // Fetch campus profile & pelamar list in parallel to eliminate request waterfall
+      const [profileData, res] = await Promise.all([
+        api.get('/users/profile').catch(() => null),
+        fetchAuth('/api/admin/users?role=pelamar'),
+      ]);
+
       if (profileData) {
         const p = profileData.profil || profileData.profile || {};
         const u = profileData.user || {};
@@ -146,8 +150,6 @@ export default function KampusDashboardPage() {
         currentCampus = savedName;
       }
 
-      // 2. Load all registered pelamar from backend
-      const res = await fetchAuth('/api/admin/users?role=pelamar');
       const candidateUsers: any[] = res.ok ? await res.json() : [];
 
       const checkMatch = (sStr: string, tComp: string) => {
@@ -374,10 +376,10 @@ export default function KampusDashboardPage() {
   }, [popularJobs, selectedMonthFilter, searchJobQuery]);
 
   return (
-    <div className="max-w-7xl mx-auto h-[calc(100vh-4.5rem)] flex flex-col space-y-3.5 pb-2 animate-in fade-in duration-200">
+    <div className="max-w-7xl mx-auto min-h-[calc(100vh-4.5rem)] lg:h-[calc(100vh-4.5rem)] flex flex-col space-y-3.5 pb-6 lg:pb-2 animate-in fade-in duration-200">
       
       {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-card border border-border/80 rounded-2xl px-5 py-3.5 shadow-2xs shrink-0">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-card border border-border/80 rounded-2xl px-4 sm:px-5 py-3.5 shadow-2xs shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#1A4B9F]/10 border border-[#1A4B9F]/20 text-[#1A4B9F] dark:text-blue-400 flex items-center justify-center font-bold shrink-0">
             <BarChart3 size={20} />
@@ -480,22 +482,22 @@ export default function KampusDashboardPage() {
             </div>
 
             {/* Filter & Sort Controls */}
-            <div className="flex items-center gap-2">
-              <div className="relative">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-auto">
                 <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
                   placeholder="Cari program studi..."
                   value={searchDeptQuery}
                   onChange={(e) => setSearchDeptQuery(e.target.value)}
-                  className="w-36 sm:w-44 pl-7 pr-2.5 py-1 text-xs bg-muted/40 border border-border rounded-lg outline-none focus:border-[#1A4B9F] transition-colors"
+                  className="w-full sm:w-44 pl-7 pr-2.5 py-1.5 sm:py-1 text-xs bg-muted/40 border border-border rounded-lg outline-none focus:border-[#1A4B9F] transition-colors"
                 />
               </div>
 
               <select
                 value={deptSortBy}
                 onChange={(e) => setDeptSortBy(e.target.value as any)}
-                className="text-xs bg-muted/40 border border-border rounded-lg px-2.5 py-1 font-semibold text-foreground outline-none cursor-pointer"
+                className="w-full sm:w-auto text-xs bg-muted/40 border border-border rounded-lg px-2.5 py-1.5 sm:py-1 font-semibold text-foreground outline-none cursor-pointer"
                 title="Urutkan"
               >
                 <option value="rate">Serapan Tertinggi</option>
@@ -506,7 +508,7 @@ export default function KampusDashboardPage() {
           </div>
 
           {/* Panel Body: Scrollable list of departments */}
-          <div className="flex-1 min-h-0 overflow-y-auto mt-3 pr-1.5 space-y-2.5">
+          <div className="flex-1 min-h-0 max-h-[380px] lg:max-h-none overflow-y-auto mt-3 pr-1.5 space-y-2.5">
             {filteredDepartments.length > 0 ? (
               filteredDepartments.map((dept, idx) => (
                 <div 
@@ -566,28 +568,28 @@ export default function KampusDashboardPage() {
         <div className="lg:col-span-5 flex flex-col min-h-0 bg-card border border-border/80 rounded-2xl p-4 shadow-2xs">
           
           {/* Segmented Header Controls */}
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/80 shrink-0">
-            <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border/60">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-border/80 shrink-0">
+            <div className="grid grid-cols-2 sm:flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border/60 w-full sm:w-auto">
               <button
                 onClick={() => setRightPanelTab('jobs')}
-                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                   rightPanelTab === 'jobs'
                     ? 'bg-card text-foreground shadow-2xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Building2 size={13} />
+                <Building2 size={13} className="shrink-0" />
                 <span>Lowongan Populer</span>
               </button>
               <button
                 onClick={() => setRightPanelTab('activity')}
-                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                   rightPanelTab === 'activity'
                     ? 'bg-card text-foreground shadow-2xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Clock size={13} />
+                <Clock size={13} className="shrink-0" />
                 <span>Aktivitas Terkini</span>
               </button>
             </div>
@@ -596,7 +598,7 @@ export default function KampusDashboardPage() {
               <select
                 value={selectedMonthFilter}
                 onChange={(e) => setSelectedMonthFilter(e.target.value)}
-                className="text-[11px] bg-muted/40 border border-border rounded-lg px-2 py-1 font-semibold text-foreground outline-none cursor-pointer"
+                className="w-full sm:w-auto text-[11px] bg-muted/40 border border-border rounded-lg px-2.5 py-1.5 sm:py-1 font-semibold text-foreground outline-none cursor-pointer"
                 title="Filter Bulan"
               >
                 {availableMonths.map(m => (
@@ -623,7 +625,7 @@ export default function KampusDashboardPage() {
               </div>
 
               {/* Jobs List */}
-              <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2">
+              <div className="flex-1 min-h-0 max-h-[360px] lg:max-h-none overflow-y-auto pr-1 space-y-2">
                 {filteredJobs.length > 0 ? (
                   filteredJobs.map((job, idx) => (
                     <div 
@@ -675,7 +677,7 @@ export default function KampusDashboardPage() {
           {/* TAB 2: AKTIVITAS REKRUTMEN TERKINI */}
           {rightPanelTab === 'activity' && (
             <div className="flex-1 min-h-0 flex flex-col pt-2">
-              <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2">
+              <div className="flex-1 min-h-0 max-h-[360px] lg:max-h-none overflow-y-auto pr-1 space-y-2">
                 {recentActivities.length > 0 ? (
                   recentActivities.map((act) => (
                     <div
@@ -734,7 +736,7 @@ export default function KampusDashboardPage() {
           )}
 
           {/* Panel Footer */}
-          <div className="pt-2.5 mt-2 border-t border-border/60 flex items-center justify-between text-[11px] text-muted-foreground shrink-0 font-medium">
+          <div className="pt-2.5 mt-2 border-t border-border/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground shrink-0 font-medium">
             <span>Data bersumber dari database rekrutmen</span>
             <Link 
               href="/campus/students"

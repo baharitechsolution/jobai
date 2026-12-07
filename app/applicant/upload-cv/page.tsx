@@ -919,21 +919,40 @@ export default function AtsCvBuilderPage() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <input
-                        type="text"
-                        value={edu.period}
-                        onChange={(e) => handleEducationChange(idx, 'period', e.target.value)}
-                        placeholder="2016 - 2020"
-                        required
-                        className="px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#1A4B9F] dark:focus:border-blue-400 rounded-xl text-xs outline-none dark:text-white"
-                      />
+                      <div className="space-y-1.5">
+                        <input
+                          type="text"
+                          value={edu.period}
+                          onChange={(e) => handleEducationChange(idx, 'period', e.target.value)}
+                          placeholder="2020 - 2024 atau 2023 - Sekarang"
+                          required
+                          className="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#1A4B9F] dark:focus:border-blue-400 rounded-xl text-xs outline-none dark:text-white"
+                        />
+                        <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={/sekarang|present|current|aktif/i.test(edu.period || '')}
+                            onChange={(e) => {
+                              const startMatch = String(edu.period || '').match(/\d{4}/);
+                              const startYear = startMatch ? startMatch[0] : String(new Date().getFullYear());
+                              if (e.target.checked) {
+                                handleEducationChange(idx, 'period', `${startYear} - Sekarang`);
+                              } else {
+                                handleEducationChange(idx, 'period', `${startYear} - `);
+                              }
+                            }}
+                            className="w-3.5 h-3.5 rounded border-slate-300 text-[#1A4B9F] focus:ring-[#1A4B9F] cursor-pointer"
+                          />
+                          <span>Masih aktif kuliah (format otomatis: YYYY - Sekarang)</span>
+                        </label>
+                      </div>
                       <input
                         type="text"
                         value={edu.gpa}
                         onChange={(e) => handleEducationChange(idx, 'gpa', e.target.value)}
                         placeholder="IPK 3.85 / 4.00"
                         required
-                        className="px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#1A4B9F] dark:focus:border-blue-400 rounded-xl text-xs outline-none dark:text-white"
+                        className="px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-[#1A4B9F] dark:focus:border-blue-400 rounded-xl text-xs outline-none dark:text-white self-start"
                       />
                     </div>
                   </div>

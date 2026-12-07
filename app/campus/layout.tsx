@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAppStore } from '@/lib/store/useAppStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { api, removeAuthToken } from '@/lib/api';
@@ -11,8 +11,87 @@ import { fetchAuth } from '@/lib/api/auth';
 import CampusProfileModal from '@/components/campus/CampusProfileModal';
 import { 
   GraduationCap, LayoutDashboard, Users, Settings, HelpCircle, 
-  Bell, Menu, X, LogOut, ShieldAlert, Lock, CheckCircle2, CheckCheck, Camera
+  Bell, Menu, X, LogOut, ShieldAlert, Lock, CheckCircle2, CheckCheck, Camera,
+  ChevronDown, UserCheck
 } from 'lucide-react';
+
+function CampusDataMahasiswaMenu({
+  pathname,
+  isMobileSidebarOpen,
+  toggleMobileSidebar,
+}: {
+  pathname: string;
+  isMobileSidebarOpen: boolean;
+  toggleMobileSidebar: () => void;
+}) {
+  const searchParams = useSearchParams();
+  const isStudentsPage = pathname === '/campus/students';
+  const currentType = searchParams.get('type') || '';
+  const [isOpen, setIsOpen] = useState(true);
+
+  useEffect(() => {
+    if (isStudentsPage) setIsOpen(true);
+  }, [isStudentsPage]);
+
+  const closeMobile = () => {
+    if (isMobileSidebarOpen) toggleMobileSidebar();
+  };
+
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          isStudentsPage && !currentType
+            ? 'bg-[#1A4B9F] text-white shadow-sm shadow-[#1A4B9F]/20'
+            : isStudentsPage
+              ? 'bg-[#1A4B9F]/10 text-[#1A4B9F] dark:text-blue-300'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+        }`}
+      >
+        <span className="flex items-center gap-3">
+          <Users size={18} />
+          <span>Data Mahasiswa</span>
+        </span>
+        <ChevronDown
+          size={15}
+          className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="pl-5 space-y-1 border-l-2 border-border/70 ml-4">
+          <Link
+            href="/campus/students?type=aktif"
+            onClick={closeMobile}
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+              isStudentsPage && currentType === 'aktif'
+                ? 'bg-[#1A4B9F] text-white shadow-sm shadow-[#1A4B9F]/20'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+            }`}
+          >
+            <UserCheck size={15} />
+            <span>Mahasiswa Aktif</span>
+          </Link>
+
+          <Link
+            href="/campus/students?type=alumni"
+            onClick={closeMobile}
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+              isStudentsPage && currentType === 'alumni'
+                ? 'bg-[#1A4B9F] text-white shadow-sm shadow-[#1A4B9F]/20'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+            }`}
+          >
+            <GraduationCap size={15} />
+            <span>Alumni</span>
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function KampusLayout({
   children,
@@ -382,7 +461,6 @@ export default function KampusLayout({
 
   const navItems = [
     { name: t.sidebar?.dashboard || 'Dashboard Karir', href: '/campus/dashboard', icon: LayoutDashboard },
-    { name: t.kampus?.studentsTitle || 'Data Mahasiswa', href: '/campus/students', icon: Users },
   ];
 
   const bottomItems = [
@@ -469,6 +547,24 @@ export default function KampusLayout({
                 </Link>
               );
             })}
+
+            <Suspense
+              fallback={
+                <Link
+                  href="/campus/students"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-muted-foreground"
+                >
+                  <Users size={18} />
+                  <span>Data Mahasiswa</span>
+                </Link>
+              }
+            >
+              <CampusDataMahasiswaMenu
+                pathname={pathname}
+                isMobileSidebarOpen={isMobileSidebarOpen}
+                toggleMobileSidebar={toggleMobileSidebar}
+              />
+            </Suspense>
           </nav>
         </div>
 

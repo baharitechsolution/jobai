@@ -108,13 +108,20 @@ function CreateJobForm() {
     setRequirements(requirements.filter((_, i) => i !== index));
   };
 
+  const addKeywordValue = () => {
+    const trimmed = keywordInput.trim();
+    if (!trimmed) return;
+    if (!aiKeywords.includes(trimmed)) {
+      setAiKeywords([...aiKeywords, trimmed]);
+    }
+    setKeywordInput('');
+    setValidationErrors(prev => ({ ...prev, aiKeywords: '' }));
+  };
+
   const handleAddKeyword = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && keywordInput.trim()) {
+    if (e.key === 'Enter') {
       e.preventDefault();
-      if (!aiKeywords.includes(keywordInput.trim())) {
-        setAiKeywords([...aiKeywords, keywordInput.trim()]);
-      }
-      setKeywordInput('');
+      addKeywordValue();
     }
   };
 
@@ -742,14 +749,25 @@ function CreateJobForm() {
                   </button>
                 </span>
               ))}
-              <input
-                type="text"
-                value={keywordInput}
-                onChange={(e) => setKeywordInput(e.target.value)}
-                onKeyDown={(e) => { handleAddKeyword(e); setValidationErrors(prev => ({...prev, aiKeywords: ''})); }}
-                placeholder={t.jobs.aiKeywordsPlaceholder}
-                className="flex-1 bg-transparent text-xs text-foreground focus:outline-none min-w-[200px] py-1"
-              />
+              <div className="flex items-center gap-2 flex-1 min-w-[220px]">
+                <input
+                  type="text"
+                  value={keywordInput}
+                  onChange={(e) => setKeywordInput(e.target.value)}
+                  onKeyDown={(e) => { handleAddKeyword(e); setValidationErrors(prev => ({...prev, aiKeywords: ''})); }}
+                  placeholder={t.jobs.aiKeywordsPlaceholder}
+                  className="flex-1 min-w-0 bg-transparent text-xs text-foreground focus:outline-none py-1"
+                />
+                <button
+                  type="button"
+                  onClick={addKeywordValue}
+                  disabled={!keywordInput.trim()}
+                  className="px-3 py-1.5 bg-primary hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground text-primary-foreground text-xs font-semibold rounded-lg transition-colors flex items-center gap-1 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <Plus size={14} />
+                  <span>Tambah</span>
+                </button>
+              </div>
             </div>
             {validationErrors.aiKeywords && <p className="text-rose-500 text-[10px] mt-1.5 font-medium">{validationErrors.aiKeywords}</p>}
           </div>
