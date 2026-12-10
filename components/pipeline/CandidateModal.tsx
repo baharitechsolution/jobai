@@ -1549,9 +1549,13 @@ Salam hangat,
                           className="w-full h-full object-contain bg-black"
                         />
                       ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center bg-slate-800 text-slate-400">
+                        <div className="w-full h-full flex flex-col items-center justify-center bg-slate-800 text-slate-400 px-4 text-center">
                           <Video size={36} className="mb-2 opacity-50" />
-                          <p className="text-xs">Video wawancara tidak tersedia</p>
+                          <p className="text-xs font-medium">
+                            {candidate.status === 'hired' || candidate.status === 'Lolos'
+                              ? 'Video wawancara telah dihapus otomatis setelah kandidat diterima'
+                              : 'Video wawancara tidak tersedia'}
+                          </p>
                         </div>
                       )}
                     </div>

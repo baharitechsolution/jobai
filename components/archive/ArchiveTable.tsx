@@ -23,7 +23,7 @@ export function ArchiveTable({ search, jobFilter, hasilFilter, date, onJobsExtra
       if (res.ok) {
         const data = await res.json();
         const archivedApps = (data.data || []).filter((a: any) =>
-          ['Lolos', 'hired', 'ditolak', 'Tidak Lolos', 'ditolak_sistem', 'rejected'].includes(a.status)
+          ['Lolos', 'hired'].includes(a.status)
         );
         setApplications(archivedApps);
 
@@ -88,25 +88,12 @@ export function ArchiveTable({ search, jobFilter, hasilFilter, date, onJobsExtra
     }).format(new Date(dateStr));
   };
 
-  const currentYearMonth = new Date().toISOString().substring(0, 7);
-
   const filteredApplications = applications.filter((app) => {
     const appDateRaw = app.updated_at || app.applied_at || '';
     const appDateOnly = appDateRaw.substring(0, 10);
-    const appYearMonth = appDateRaw.substring(0, 7);
 
     if (date) {
       if (appDateOnly !== date) return false;
-    } else {
-      if (appYearMonth !== currentYearMonth) return false;
-    }
-
-    if (hasilFilter) {
-      if (hasilFilter === 'hired') {
-        if (!['Lolos', 'hired'].includes(app.status)) return false;
-      } else if (hasilFilter === 'rejected') {
-        if (!['ditolak', 'Tidak Lolos', 'ditolak_sistem', 'rejected'].includes(app.status)) return false;
-      }
     }
 
     if (jobFilter) {
@@ -172,6 +159,8 @@ export function ArchiveTable({ search, jobFilter, hasilFilter, date, onJobsExtra
       pelamar: app.pelamar,
       phone: app.pelamar?.no_telepon || app.cvData?.phone || app.cv_document?.phone,
       companyName: app.job?.perusahaan?.nama_perusahaan || app.job?.nama_perusahaan || '',
+      appliedAt: app.applied_at,
+      updatedAt: app.updated_at,
     });
   };
 
@@ -186,7 +175,8 @@ export function ArchiveTable({ search, jobFilter, hasilFilter, date, onJobsExtra
               <th className="px-5 py-3.5">{t.archive?.candidate || 'CANDIDATE'}</th>
               <th className="px-5 py-3.5">{t.archive?.role || 'KATEGORI / PEKERJAAN'}</th>
               <th className="px-5 py-3.5">PENDIDIKAN</th>
-              <th className="px-5 py-3.5">{t.archive?.dateClosed || 'DATE CLOSED'}</th>
+              <th className="px-5 py-3.5">TANGGAL LAMAR</th>
+              <th className="px-5 py-3.5">TANGGAL DITERIMA</th>
               <th className="px-5 py-3.5">{t.archive?.outcome || 'OUTCOME'}</th>
               <th className="px-5 py-3.5 text-center">AKSI</th>
             </tr>
@@ -194,7 +184,7 @@ export function ArchiveTable({ search, jobFilter, hasilFilter, date, onJobsExtra
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {loading ? (
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground">
                   <div className="flex justify-center mb-4">
                     <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin"></div>
                   </div>
@@ -203,15 +193,15 @@ export function ArchiveTable({ search, jobFilter, hasilFilter, date, onJobsExtra
               </tr>
             ) : filteredApplications.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground">
                   <div className="flex justify-center mb-2">
                     <FileText size={32} className="text-muted/50" />
                   </div>
                   <p className="font-semibold text-foreground mb-1">
-                    {date ? 'Tidak ada data arsip pada tanggal ini.' : 'Belum ada data arsip untuk bulan ini.'}
+                    {date ? 'Tidak ada data arsip pada tanggal ini.' : 'Belum ada data kandidat yang diterima.'}
                   </p>
                   <p className="text-xs">
-                    {date ? 'Coba ganti atau reset filter tanggal untuk melihat data lain.' : 'Gunakan filter tanggal di atas untuk mencari arsip di bulan/tahun terdahulu.'}
+                    {date ? 'Coba ganti atau reset filter tanggal untuk melihat data lain.' : 'Kandidat yang sudah diterima (Hired) akan otomatis muncul di sini.'}
                   </p>
                 </td>
               </tr>
@@ -239,7 +229,8 @@ export function ArchiveTable({ search, jobFilter, hasilFilter, date, onJobsExtra
                   <td className="px-6 py-4 text-muted-foreground">
                     {row.pelamar?.institusi_pendidikan || row.cvData?.education?.[0]?.school || '-'}
                   </td>
-                  <td className="px-6 py-4 text-muted-foreground">{formatDate(row.updated_at || row.applied_at)}</td>
+                  <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">{formatDate(row.applied_at)}</td>
+                  <td className="px-6 py-4 text-emerald-700 dark:text-emerald-400 font-semibold whitespace-nowrap">{formatDate(row.updated_at || row.applied_at)}</td>
                   <td className="px-6 py-4">
                     {row.status === 'Lolos' || row.status === 'hired' ? (
                       <span className="px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold rounded-full border border-emerald-200 dark:border-emerald-800/50">
@@ -308,10 +299,10 @@ export function ArchiveTable({ search, jobFilter, hasilFilter, date, onJobsExtra
               <FileText size={24} />
             </div>
             <p className="font-bold text-sm text-foreground">
-              {date ? 'Tidak ada data arsip pada tanggal ini' : 'Belum ada data arsip untuk bulan ini'}
+              {date ? 'Tidak ada data arsip pada tanggal ini' : 'Belum ada data kandidat yang diterima'}
             </p>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              {date ? 'Coba ubah atau reset filter tanggal untuk melihat data lain.' : 'Pilih tanggal di atas untuk mencari arsip bulan/tahun sebelumnya.'}
+              {date ? 'Coba ubah atau reset filter tanggal untuk melihat data lain.' : 'Kandidat yang sudah diterima (Hired) akan otomatis tampil di halaman ini.'}
             </p>
           </div>
         ) : (
@@ -366,15 +357,21 @@ export function ArchiveTable({ search, jobFilter, hasilFilter, date, onJobsExtra
                   </span>
                 </div>
 
-                {/* Meta: Education & Date */}
-                <div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground pt-0.5">
+                {/* Meta: Education & Dates */}
+                <div className="space-y-2 text-[11px] text-muted-foreground pt-0.5">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <GraduationCap size={13} className="text-muted-foreground shrink-0" />
                     <span className="truncate">{row.pelamar?.institusi_pendidikan || row.cvData?.education?.[0]?.school || '-'}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 justify-end">
-                    <CalendarIcon size={13} className="text-muted-foreground shrink-0" />
-                    <span className="font-medium text-foreground">{formatDate(row.updated_at || row.applied_at)}</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="p-2 rounded-xl bg-muted/20 border border-border/50">
+                      <span className="text-[10px] text-muted-foreground block">Tanggal Lamar</span>
+                      <span className="font-semibold text-foreground">{formatDate(row.applied_at)}</span>
+                    </div>
+                    <div className="p-2 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900/40">
+                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 block">Tanggal Diterima</span>
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">{formatDate(row.updated_at || row.applied_at)}</span>
+                    </div>
                   </div>
                 </div>
 

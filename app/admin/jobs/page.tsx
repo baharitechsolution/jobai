@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, Suspense } from 'react';
+import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import {
   Search,
   Briefcase,
@@ -17,7 +18,8 @@ import {
   X,
   Clock,
   Users,
-  Calendar
+  Calendar,
+  ChevronDown
 } from 'lucide-react';
 import { fetchAuth } from '@/lib/api/auth';
 import { toast } from 'react-hot-toast';
@@ -70,17 +72,14 @@ function AdminJobsContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  // Default to current month & current year for auto-refresh behavior
-  const currentDate = new Date();
-  const currentYearStr = currentDate.getFullYear().toString();
-  const currentMonthStr = (currentDate.getMonth() + 1).toString();
-
   // Filters & Search
   const [filterStatus, setFilterStatus] = useState(searchParams.get('status') || '');
   const [filterType, setFilterType] = useState(searchParams.get('type') || '');
-  const [filterYear, setFilterYear] = useState<string>(searchParams.get('year') || currentYearStr);
-  const [filterMonth, setFilterMonth] = useState<string>(searchParams.get('month') || currentMonthStr);
+  const [filterYear, setFilterYear] = useState<string>(searchParams.get('year') || 'all');
+  const [filterMonth, setFilterMonth] = useState<string>(searchParams.get('month') || 'all');
   const [filterDate, setFilterDate] = useState<string>(searchParams.get('date') || '');
+  const [isPeriodOpen, setIsPeriodOpen] = useState(false);
+  const periodDropdownRef = useRef<HTMLDivElement>(null);
   const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
   const [activeSearch, setActiveSearch] = useState(searchParams.get('search') || '');
   const [currentPage, setCurrentPage] = useState(1);
@@ -123,6 +122,24 @@ function AdminJobsContent() {
     setCurrentPage(1);
     loadJobs(activeSearch, filterStatus);
   }, [filterStatus]);
+
+  useEffect(() => {
+    if (!isPeriodOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (periodDropdownRef.current && !periodDropdownRef.current.contains(e.target as Node)) {
+        setIsPeriodOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsPeriodOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isPeriodOpen]);
 
   const updateUrlParams = (updates: Record<string, string>) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -248,17 +265,52 @@ function AdminJobsContent() {
     return years;
   }, []);
 
-  // Metric Stats
+  // Metric Stats (mengikuti data yang tampil)
   const metrics = useMemo(() => {
-    const total = jobs.length;
-    const active = jobs.filter((j) => j.status === 'active' || j.status === 'published').length;
-    const closed = jobs.filter((j) => j.status === 'closed' || j.status === 'draft').length;
+    const total = filteredJobs.length;
+    const active = filteredJobs.filter((j) => j.status === 'active' || j.status === 'published').length;
+    const closed = filteredJobs.filter((j) => j.status === 'closed' || j.status === 'draft').length;
     const uniqueCompanies = new Set(
-      jobs.map((j) => j.perusahaan?.nama_perusahaan).filter(Boolean)
+      filteredJobs.map((j) => j.perusahaan?.nama_perusahaan).filter(Boolean)
     ).size;
 
     return { total, active, closed, uniqueCompanies };
-  }, [jobs]);
+  }, [filteredJobs]);
+
+  const isDateFiltered = Boolean(
+    (filterYear && filterYear !== 'all') ||
+    (filterMonth && filterMonth !== 'all') ||
+    filterDate
+  );
+
+  const periodButtonLabel = useMemo(() => {
+    if (filterDate) {
+      const parsed = new Date(`${filterDate}T00:00:00`);
+      if (!Number.isNaN(parsed.getTime())) {
+        return parsed.toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        });
+      }
+      return filterDate;
+    }
+    const hasMonth = filterMonth && filterMonth !== 'all';
+    const hasYear = filterYear && filterYear !== 'all';
+    const monthLabel = MONTH_OPTIONS.find((m) => m.value === filterMonth)?.label || filterMonth;
+    if (hasMonth && hasYear) return `${monthLabel} ${filterYear}`;
+    if (hasMonth) return `Bulan ${monthLabel}`;
+    if (hasYear) return `Tahun ${filterYear}`;
+    return 'Semua Periode';
+  }, [filterDate, filterMonth, filterYear]);
+
+  const handleClearDateFilter = () => {
+    setFilterYear('all');
+    setFilterMonth('all');
+    setFilterDate('');
+    setCurrentPage(1);
+    updateUrlParams({ year: 'all', month: 'all', date: '' });
+  };
 
   // Format Salary
   const formatSalary = (min?: number, max?: number, isPublic?: boolean) => {
@@ -364,6 +416,29 @@ function AdminJobsContent() {
       )
     },
     {
+      key: 'created_at',
+      header: 'Tanggal Terbit',
+      align: 'left',
+      render: (job) => {
+        if (!job.created_at) {
+          return <span className="text-slate-400 text-xs">-</span>;
+        }
+        const parsed = new Date(job.created_at);
+        if (Number.isNaN(parsed.getTime())) {
+          return <span className="text-slate-400 text-xs">-</span>;
+        }
+        return (
+          <span className="text-slate-600 dark:text-slate-300 text-xs font-medium whitespace-nowrap">
+            {parsed.toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric'
+            })}
+          </span>
+        );
+      }
+    },
+    {
       key: 'status',
       header: 'Status',
       align: 'left',
@@ -425,238 +500,349 @@ function AdminJobsContent() {
   ];
 
   return (
-    <div className="space-y-6 font-sans antialiased">
-      {/* Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+    <div className="space-y-5 font-sans antialiased">
+      {/* Top Header Row: Title & Refresh */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Manajemen Lowongan
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Manajemen Lowongan
+            </h1>
+            {!isLoading && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                {filteredJobs.length} Lowongan
+              </span>
+            )}
+          </div>
           <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">
             Pantau publikasi lowongan kerja, moderasi status, dan periksa kesesuaian data Perusahaan/UMKM.
           </p>
         </div>
 
-        {/* Search & Refresh Bar */}
-        <div className="flex items-center gap-2.5">
-          <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-            <div className="relative w-64 sm:w-72">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Cari posisi atau kota..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white transition-all shadow-xs"
-              />
-              {searchInput && (
-                <button
-                  type="button"
-                  onClick={() => setSearchInput('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </div>
-            <button
-              type="submit"
-              className="bg-black hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 shadow-xs"
-            >
-              Cari
-            </button>
-          </form>
-
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={() => loadJobs(activeSearch, filterStatus)}
             disabled={isLoading}
-            title="Muat Ulang"
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer shadow-xs"
+            title="Muat Ulang Data"
+            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer shadow-2xs"
           >
             <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="p-3.5 bg-slate-50/80 dark:bg-slate-900/60 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Label Filter */}
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 mr-1">
-            <Filter size={14} className="text-[#1A4B9F]" />
-            <span>Filter Data:</span>
-          </div>
-
-          {/* Group 1: Periode (Tahun, Bulan, Tanggal) */}
-          <div className="inline-flex items-center gap-1.5 p-1 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
-            <div className="flex items-center gap-1 pl-2 text-slate-400">
-              <Calendar size={13} />
-              <span className="text-[11px] font-bold text-slate-500 hidden sm:inline">Periode:</span>
-            </div>
-
-            <select
-              value={filterYear}
-              onChange={(e) => {
-                const val = e.target.value;
-                setFilterYear(val);
-                setFilterDate('');
-                updateUrlParams({ year: val, date: '' });
-              }}
-              className="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer py-1 px-1.5"
-              title="Filter Tahun"
-            >
-              {yearOptions.map((opt) => (
-                <option key={opt.value} value={opt.value} className="bg-white dark:bg-slate-900">
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-
-            <span className="text-slate-300 dark:text-slate-700 font-light">•</span>
-
-            <select
-              value={filterMonth}
-              onChange={(e) => {
-                const val = e.target.value;
-                setFilterMonth(val);
-                setFilterDate('');
-                updateUrlParams({ month: val, date: '' });
-              }}
-              className="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer py-1 px-1.5"
-              title="Filter Bulan"
-            >
-              {MONTH_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value} className="bg-white dark:bg-slate-900">
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-
-            <span className="text-slate-300 dark:text-slate-700 font-light">•</span>
-
-            <input
-              type="date"
-              value={filterDate}
-              onChange={(e) => {
-                const val = e.target.value;
-                setFilterDate(val);
-                updateUrlParams({ date: val });
-              }}
-              className="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer py-0.5 px-1"
-              title="Filter Tanggal Spesifik (mm/dd/yyyy)"
-            />
-          </div>
-
-          {/* Group 2: Status */}
-          <div className="relative">
-            <select
-              value={filterStatus}
-              onChange={(e) => {
-                const val = e.target.value;
-                setFilterStatus(val);
-                updateUrlParams({ status: val });
-              }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-black cursor-pointer shadow-2xs"
-            >
-              <option value="">Semua Status</option>
-              <option value="active">Aktif</option>
-              <option value="closed">Ditutup</option>
-              <option value="draft">Draft</option>
-            </select>
-          </div>
-
-          {/* Group 3: Tipe Pekerjaan */}
-          <div className="relative">
-            <select
-              value={filterType}
-              onChange={(e) => {
-                const val = e.target.value;
-                setFilterType(val);
-                updateUrlParams({ type: val });
-              }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-black cursor-pointer shadow-2xs"
-            >
-              <option value="">Semua Tipe</option>
-              <option value="Full-time">Full-time</option>
-              <option value="Internship">Internship</option>
-              <option value="Contract">Contract</option>
-              <option value="Part-time">Part-time</option>
-              <option value="Freelance">Freelance</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Reset Button (If filters active) */}
-        {(activeSearch || filterStatus || filterType || filterYear !== 'all' || filterMonth !== 'all' || filterDate) && (
-          <button
-            onClick={handleClearSearch}
-            className="text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer border border-rose-200/60 dark:border-rose-900/60"
-          >
-            <X size={13} /> Reset Filter
-          </button>
-        )}
-      </div>
-
       {/* Metric Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Stat 1: Total */}
-        <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700 font-bold">
-            <Briefcase size={20} />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+        <button
+          type="button"
+          onClick={() => {
+            setFilterStatus('');
+            updateUrlParams({ status: '' });
+          }}
+          className={`text-left p-4 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-900 shadow-2xs ${
+            filterStatus === ''
+              ? 'border-slate-900/20 dark:border-slate-600 ring-1 ring-slate-900/10 dark:ring-slate-700'
+              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Total Lowongan
             </span>
-            <span className="text-xl font-extrabold text-slate-900 dark:text-white">
-              {metrics.total}
+            <span className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
+              <Briefcase size={15} />
             </span>
           </div>
-        </div>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : metrics.total.toLocaleString('id-ID')}
+          </div>
+        </button>
 
         {/* Stat 2: Aktif */}
-        <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700 font-bold">
-            <CheckCircle2 size={20} />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+        <button
+          type="button"
+          onClick={() => {
+            const next = filterStatus === 'active' ? '' : 'active';
+            setFilterStatus(next);
+            updateUrlParams({ status: next });
+          }}
+          className={`text-left p-4 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-900 shadow-2xs ${
+            filterStatus === 'active'
+              ? 'border-emerald-300 dark:border-emerald-700 ring-1 ring-emerald-500/20'
+              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Lowongan Aktif
             </span>
-            <span className="text-xl font-extrabold text-slate-900 dark:text-white">
-              {metrics.active}
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <CheckCircle2 size={15} />
             </span>
           </div>
-        </div>
-
-        {/* Stat 3: Ditutup */}
-        <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700 font-bold">
-            <Clock size={20} />
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : metrics.active.toLocaleString('id-ID')}
           </div>
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+        </button>
+
+        {/* Stat 3: Ditutup / Draft */}
+        <button
+          type="button"
+          onClick={() => {
+            const next = filterStatus === 'closed' ? '' : 'closed';
+            setFilterStatus(next);
+            updateUrlParams({ status: next });
+          }}
+          className={`text-left p-4 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-900 shadow-2xs ${
+            filterStatus === 'closed'
+              ? 'border-amber-300 dark:border-amber-700 ring-1 ring-amber-500/20'
+              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Ditutup / Draft
             </span>
-            <span className="text-xl font-extrabold text-slate-900 dark:text-white">
-              {metrics.closed}
+            <span className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <Clock size={15} />
             </span>
           </div>
-        </div>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : metrics.closed.toLocaleString('id-ID')}
+          </div>
+        </button>
 
         {/* Stat 4: Perusahaan/UMKM */}
-        <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700 font-bold">
-            <Building2 size={20} />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-              Perusahaan/UMKM Aktif
+        <div className="text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Perusahaan / UMKM Aktif
             </span>
-            <span className="text-xl font-extrabold text-slate-900 dark:text-white">
-              {metrics.uniqueCompanies}
+            <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#1A4B9F] dark:text-blue-400 flex items-center justify-center shrink-0">
+              <Building2 size={15} />
             </span>
           </div>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : metrics.uniqueCompanies.toLocaleString('id-ID')}
+          </div>
+        </div>
+      </div>
+
+      {/* Filter Card Container: Filter Controls (Left) & Search (Right) */}
+      <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs space-y-3">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+          {/* Left Group: Filter Status -> Filter Tipe -> Filter Periode (1 Kotak) */}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* 1. Filter Status */}
+            <div className="relative shrink-0">
+              <CheckCircle2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none" />
+              <select
+                value={filterStatus}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFilterStatus(val);
+                  updateUrlParams({ status: val });
+                }}
+                aria-label="Filter Status"
+                className="pl-8 pr-8 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400 appearance-none font-semibold shadow-2xs cursor-pointer"
+              >
+                <option value="">Semua Status</option>
+                <option value="active">Aktif</option>
+                <option value="closed">Ditutup</option>
+                <option value="draft">Draft</option>
+              </select>
+              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
+
+            {/* 2. Filter Tipe Pekerjaan */}
+            <div className="relative shrink-0">
+              <Filter size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none" />
+              <select
+                value={filterType}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFilterType(val);
+                  setCurrentPage(1);
+                  updateUrlParams({ type: val });
+                }}
+                aria-label="Filter Tipe Pekerjaan"
+                className="pl-8 pr-8 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400 appearance-none font-semibold shadow-2xs cursor-pointer"
+              >
+                <option value="">Semua Tipe</option>
+                <option value="Full-time">Full-time</option>
+                <option value="Internship">Internship</option>
+                <option value="Contract">Contract</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Freelance">Freelance</option>
+              </select>
+              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
+
+            {/* 3. Filter Periode (1 Kotak: Tahun, Bulan, Tanggal) */}
+            <div className="relative shrink-0" ref={periodDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setIsPeriodOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold shadow-2xs transition-colors cursor-pointer ${
+                  isDateFiltered
+                    ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
+                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Calendar size={14} className={isDateFiltered ? 'text-blue-600 dark:text-blue-400 shrink-0' : 'text-slate-500 dark:text-slate-400 shrink-0'} />
+                <span>{periodButtonLabel}</span>
+                <ChevronDown size={13} className={`transition-transform duration-150 ${isPeriodOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {isPeriodOpen && (
+                <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-4 z-30 space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                      <Calendar size={13} className="text-blue-600 dark:text-blue-400" />
+                      Filter Periode Posting
+                    </span>
+                    {isDateFiltered && (
+                      <button
+                        type="button"
+                        onClick={handleClearDateFilter}
+                        className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                        Tahun
+                      </label>
+                      <select
+                        value={filterYear}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setFilterYear(val);
+                          setFilterDate('');
+                          setCurrentPage(1);
+                          updateUrlParams({ year: val, date: '' });
+                        }}
+                        className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium cursor-pointer"
+                      >
+                        {yearOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                        Bulan
+                      </label>
+                      <select
+                        value={filterMonth}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setFilterMonth(val);
+                          setFilterDate('');
+                          setCurrentPage(1);
+                          updateUrlParams({ month: val, date: '' });
+                        }}
+                        className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium cursor-pointer"
+                      >
+                        {MONTH_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Atau Pilih Tanggal Spesifik
+                    </label>
+                    <input
+                      type="date"
+                      value={filterDate}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFilterDate(val);
+                        setFilterYear('all');
+                        setFilterMonth('all');
+                        setCurrentPage(1);
+                        updateUrlParams({ date: val, year: 'all', month: 'all' });
+                      }}
+                      className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setIsPeriodOpen(false)}
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold hover:bg-black dark:hover:bg-slate-600 transition-colors cursor-pointer"
+                    >
+                      Selesai
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {isDateFiltered && (
+              <button
+                type="button"
+                onClick={handleClearDateFilter}
+                className="p-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors shrink-0 cursor-pointer"
+                title="Reset Filter Periode"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+
+          {/* Right Group: Search Input */}
+          <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 w-full lg:w-auto lg:min-w-[300px] xl:min-w-[360px] lg:ml-auto">
+            <div className="relative flex-1">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Cari posisi, perusahaan, kota..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-400 text-slate-800 dark:text-slate-200 shadow-2xs font-medium"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('');
+                    setActiveSearch('');
+                    setCurrentPage(1);
+                    updateUrlParams({ search: '' });
+                    loadJobs('', filterStatus);
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  title="Hapus pencarian"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="px-3.5 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-black dark:hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
+            >
+              <Search size={13} />
+              <span>Cari</span>
+            </button>
+          </form>
         </div>
       </div>
 
@@ -708,62 +894,39 @@ function AdminJobsContent() {
       />
 
       {/* Modal Konfirmasi Moderasi Status Lowongan */}
-      {confirmDialog.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-            onClick={() => !isUpdatingStatus && setConfirmDialog({ isOpen: false, jobId: '', jobTitle: '', currentStatus: '' })}
-          />
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md overflow-hidden relative z-10 animate-in zoom-in-95 duration-200 border border-slate-200 dark:border-slate-800">
-            <div className="p-6">
-              <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-900/60 mb-4 mx-auto">
-                <AlertTriangle size={24} />
-              </div>
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white text-center mb-1.5">
-                Konfirmasi Status Lowongan
-              </h3>
-              <p className="text-slate-500 dark:text-slate-400 text-xs text-center mb-6 font-medium leading-relaxed">
-                Yakin ingin{' '}
-                {confirmDialog.currentStatus === 'active' ? (
-                  <strong className="text-rose-600 dark:text-rose-400">menutup publikasi</strong>
-                ) : (
-                  <strong className="text-emerald-600 dark:text-emerald-400">mengaktifkan kembali</strong>
-                )}{' '}
-                lowongan <strong className="text-slate-900 dark:text-white">&ldquo;{confirmDialog.jobTitle}&rdquo;</strong>?
-                {confirmDialog.currentStatus === 'active' && (
-                  <span className="block mt-1 text-slate-400 text-[11px]">
-                    Lowongan yang ditutup tidak dapat dilamar oleh pelamar di platform.
-                  </span>
-                )}
-              </p>
-
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  disabled={isUpdatingStatus}
-                  onClick={() => setConfirmDialog({ isOpen: false, jobId: '', jobTitle: '', currentStatus: '' })}
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  disabled={isUpdatingStatus}
-                  onClick={handleUpdateStatus}
-                  className={`flex-1 px-4 py-2.5 rounded-xl text-white font-bold text-xs transition-colors shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5 ${
-                    confirmDialog.currentStatus === 'active'
-                      ? 'bg-rose-600 hover:bg-rose-700'
-                      : 'bg-emerald-600 hover:bg-emerald-700'
-                  }`}
-                >
-                  {isUpdatingStatus && <RefreshCw size={13} className="animate-spin" />}
-                  <span>{confirmDialog.currentStatus === 'active' ? 'Ya, Tutup Lowongan' : 'Ya, Aktifkan Lowongan'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        isOpen={confirmDialog.isOpen}
+        onClose={() => {
+          if (!isUpdatingStatus) {
+            setConfirmDialog({ isOpen: false, jobId: '', jobTitle: '', currentStatus: '' });
+          }
+        }}
+        onConfirm={handleUpdateStatus}
+        variant={confirmDialog.currentStatus === 'active' ? 'danger' : 'primary'}
+        isLoading={isUpdatingStatus}
+        icon={<AlertTriangle className="w-6 h-6" />}
+        title="Konfirmasi Status Lowongan"
+        confirmLabel={
+          confirmDialog.currentStatus === 'active' ? 'Ya, Tutup Lowongan' : 'Ya, Aktifkan Lowongan'
+        }
+        cancelLabel="Batal"
+        description={
+          <span>
+            Yakin ingin{' '}
+            {confirmDialog.currentStatus === 'active' ? (
+              <strong className="text-rose-600 dark:text-rose-400">menutup publikasi</strong>
+            ) : (
+              <strong className="text-emerald-600 dark:text-emerald-400">mengaktifkan kembali</strong>
+            )}{' '}
+            lowongan <strong className="text-slate-900 dark:text-white">&ldquo;{confirmDialog.jobTitle}&rdquo;</strong>?
+            {confirmDialog.currentStatus === 'active' && (
+              <span className="block mt-1.5 text-slate-500 dark:text-slate-400 text-xs">
+                Lowongan yang ditutup tidak dapat dilamar oleh pelamar di platform.
+              </span>
+            )}
+          </span>
+        }
+      />
     </div>
   );
 }

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, Suspense } from 'react';
+import React, { useEffect, useState, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import {
   Search,
   Filter,
@@ -196,6 +197,7 @@ function AdminUsersContent() {
 
   const initialSearch = searchParams.get('search') || '';
   const initialRole = searchParams.get('role') || '';
+  const initialStatus = searchParams.get('status') || '';
   const initialYear = searchParams.get('year') || 'all';
   const initialMonth = searchParams.get('month') || 'all';
   const initialDate = searchParams.get('date') || '';
@@ -203,9 +205,12 @@ function AdminUsersContent() {
   const [users, setUsers] = useState<UserItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filterRole, setFilterRole] = useState(initialRole);
+  const [filterStatus, setFilterStatus] = useState(initialStatus);
   const [filterYear, setFilterYear] = useState(initialYear);
   const [filterMonth, setFilterMonth] = useState(initialMonth);
   const [filterDate, setFilterDate] = useState(initialDate);
+  const [isPeriodOpen, setIsPeriodOpen] = useState(false);
+  const periodDropdownRef = useRef<HTMLDivElement>(null);
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [activeSearch, setActiveSearch] = useState(initialSearch);
   const [currentPage, setCurrentPage] = useState(1);
@@ -301,12 +306,14 @@ function AdminUsersContent() {
 
   useEffect(() => {
     const qRole = searchParams.get('role') || '';
+    const qStatus = searchParams.get('status') || '';
     const qSearch = searchParams.get('search') || '';
     const qYear = searchParams.get('year') || 'all';
     const qMonth = searchParams.get('month') || 'all';
     const qDate = searchParams.get('date') || '';
 
     setFilterRole(qRole);
+    setFilterStatus(qStatus);
     setSearchInput(qSearch);
     setActiveSearch(qSearch);
     setFilterYear(qYear);
@@ -316,6 +323,24 @@ function AdminUsersContent() {
     setCurrentPage(1);
     loadUsers(qSearch, qRole);
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!isPeriodOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (periodDropdownRef.current && !periodDropdownRef.current.contains(e.target as Node)) {
+        setIsPeriodOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsPeriodOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isPeriodOpen]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -342,15 +367,31 @@ function AdminUsersContent() {
     }
   };
 
-  const handleDelete = async (userId: string) => {
-    if (!window.confirm('Yakin ingin menghapus pengguna ini secara permanen? Semua data terkait (CV, Lamaran, dsb) akan ikut terhapus.')) return;
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
 
+  const handleDelete = (userId: string) => {
+    setDeleteTargetId(userId);
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!deleteTargetId) return;
+
+    setIsDeletingUser(true);
     try {
-      await fetchAuth(`/api/admin/users/${userId}`, { method: 'DELETE' });
+      const res = await fetchAuth(`/api/admin/users/${deleteTargetId}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.detail || 'Gagal menghapus pengguna');
+      }
+      setUsers((prev) => prev.filter((u) => u.id !== deleteTargetId));
       toast.success('Pengguna berhasil dihapus permanen');
+      setDeleteTargetId(null);
       loadUsers();
-    } catch (error) {
-      toast.error('Gagal menghapus pengguna');
+    } catch (error: any) {
+      toast.error(error?.message || 'Gagal menghapus pengguna');
+    } finally {
+      setIsDeletingUser(false);
     }
   };
 
@@ -379,6 +420,36 @@ function AdminUsersContent() {
           (targetLower === 'pelamar' && (roleLower === 'pelamar' || roleLower === 'applicant' || roleLower === 'user')) ||
           (roleLower === targetLower);
         if (!isMatch) return false;
+      }
+
+      // 1.5. Filter Status
+      if (filterStatus && filterStatus.trim() !== '') {
+        const roleLower = (u.role || '').toLowerCase();
+        if (filterStatus === 'banned') {
+          if (!u.is_banned) return false;
+        } else if (filterStatus === 'verified') {
+          if (roleLower === 'perusahaan' || roleLower === 'company') {
+            const st = u.verification_status || (u.is_verified ? 'VERIFIED' : 'PENDING');
+            if (st !== 'VERIFIED') return false;
+          } else if (roleLower === 'kampus' || roleLower === 'campus' || roleLower === 'universitas') {
+            if (!u.is_verified) return false;
+          } else {
+            if (!u.is_active) return false;
+          }
+        } else if (filterStatus === 'unverified') {
+          if (roleLower === 'perusahaan' || roleLower === 'company') {
+            const st = u.verification_status || (u.is_verified ? 'VERIFIED' : 'PENDING');
+            if (st === 'VERIFIED' || st === 'REJECTED') return false;
+          } else if (roleLower === 'kampus' || roleLower === 'campus' || roleLower === 'universitas') {
+            if (u.is_verified) return false;
+          } else {
+            if (u.is_active) return false;
+          }
+        } else if (filterStatus === 'rejected') {
+          if (!((roleLower === 'perusahaan' || roleLower === 'company') && u.verification_status === 'REJECTED')) {
+            return false;
+          }
+        }
       }
 
       // 2. Filter Search kata kunci (client-side matching)
@@ -412,13 +483,78 @@ function AdminUsersContent() {
 
       return true;
     });
-  }, [users, filterRole, activeSearch, filterYear, filterMonth, filterDate]);
+  }, [users, filterRole, filterStatus, activeSearch, filterYear, filterMonth, filterDate]);
+
+  const roleSummary = useMemo(() => {
+    let pelamar = 0;
+    let perusahaan = 0;
+    let kampus = 0;
+
+    for (const u of filteredUsers) {
+      const r = (u.role || '').toLowerCase();
+      if (r === 'pelamar' || r === 'applicant' || r === 'user') {
+        pelamar += 1;
+      } else if (r === 'perusahaan' || r === 'company') {
+        perusahaan += 1;
+      } else if (r === 'kampus' || r === 'campus' || r === 'universitas') {
+        kampus += 1;
+      }
+    }
+
+    return {
+      total: filteredUsers.length,
+      pelamar,
+      perusahaan,
+      kampus,
+    };
+  }, [filteredUsers]);
 
   const isDateFiltered = Boolean(
     (filterYear && filterYear !== 'all') ||
     (filterMonth && filterMonth !== 'all') ||
     filterDate
   );
+
+  const monthNames: Record<string, string> = {
+    '01': 'Januari',
+    '02': 'Februari',
+    '03': 'Maret',
+    '04': 'April',
+    '05': 'Mei',
+    '06': 'Juni',
+    '07': 'Juli',
+    '08': 'Agustus',
+    '09': 'September',
+    '10': 'Oktober',
+    '11': 'November',
+    '12': 'Desember',
+  };
+
+  const periodButtonLabel = useMemo(() => {
+    if (filterDate) {
+      const parsed = new Date(`${filterDate}T00:00:00`);
+      if (!Number.isNaN(parsed.getTime())) {
+        return parsed.toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        });
+      }
+      return filterDate;
+    }
+    const hasMonth = filterMonth && filterMonth !== 'all';
+    const hasYear = filterYear && filterYear !== 'all';
+    if (hasMonth && hasYear) {
+      return `${monthNames[filterMonth] || filterMonth} ${filterYear}`;
+    }
+    if (hasMonth) {
+      return `Bulan ${monthNames[filterMonth] || filterMonth}`;
+    }
+    if (hasYear) {
+      return `Tahun ${filterYear}`;
+    }
+    return 'Semua Periode';
+  }, [filterDate, filterMonth, filterYear]);
 
   const handleClearDateFilter = () => {
     updateUrlParams({ year: 'all', month: 'all', date: '' });
@@ -744,52 +880,111 @@ function AdminUsersContent() {
         </div>
       </div>
 
-      {/* Filter Card Container: Search & Filter Controls */}
+      {/* Summary Cards: Total Pengguna, Pelamar, Perusahaan/UMKM, Universitas */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button
+          type="button"
+          onClick={() => updateUrlParams({ role: '' })}
+          className={`text-left p-4 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-900 shadow-2xs ${
+            filterRole === ''
+              ? 'border-slate-900/20 dark:border-slate-600 ring-1 ring-slate-900/10 dark:ring-slate-700'
+              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Total Pengguna
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
+              <Users size={15} />
+            </span>
+          </div>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : roleSummary.total.toLocaleString('id-ID')}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => updateUrlParams({ role: filterRole === 'pelamar' ? '' : 'pelamar' })}
+          className={`text-left p-4 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-900 shadow-2xs ${
+            filterRole === 'pelamar'
+              ? 'border-emerald-300 dark:border-emerald-700 ring-1 ring-emerald-500/20'
+              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Pelamar
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Briefcase size={15} />
+            </span>
+          </div>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : roleSummary.pelamar.toLocaleString('id-ID')}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => updateUrlParams({ role: filterRole === 'perusahaan' ? '' : 'perusahaan' })}
+          className={`text-left p-4 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-900 shadow-2xs ${
+            filterRole === 'perusahaan'
+              ? 'border-blue-300 dark:border-blue-700 ring-1 ring-blue-500/20'
+              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Perusahaan / UMKM
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#1A4B9F] dark:text-blue-400 flex items-center justify-center shrink-0">
+              <Building2 size={15} />
+            </span>
+          </div>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : roleSummary.perusahaan.toLocaleString('id-ID')}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => updateUrlParams({ role: filterRole === 'kampus' ? '' : 'kampus' })}
+          className={`text-left p-4 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-900 shadow-2xs ${
+            filterRole === 'kampus'
+              ? 'border-purple-300 dark:border-purple-700 ring-1 ring-purple-500/20'
+              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Universitas
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+              <GraduationCap size={15} />
+            </span>
+          </div>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : roleSummary.kampus.toLocaleString('id-ID')}
+          </div>
+        </button>
+      </div>
+
+      {/* Filter Card Container: Filter Controls (Left) & Search (Right) */}
       <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs space-y-3">
         <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
           
-          {/* Left Group: Search Input + Role Filter */}
-          <div className="flex items-center gap-2.5 flex-1 min-w-[280px] flex-wrap sm:flex-nowrap">
-            {/* Search Input */}
-            <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 flex-1 min-w-[220px]">
-              <div className="relative flex-1">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Cari nama, email, peran..."
-                  className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-400 text-slate-800 dark:text-slate-200 shadow-2xs font-medium"
-                />
-                {searchInput && (
-                  <button
-                    type="button"
-                    onClick={handleClearSearch}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                    title="Hapus pencarian"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="px-3.5 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-black dark:hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
-              >
-                <Search size={13} />
-                <span>Cari</span>
-              </button>
-            </form>
-
-            {/* Filter Role */}
+          {/* Left Group: Filter Peran -> Filter Status -> Filter Periode (1 Kotak) */}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* 1. Filter Peran */}
             <div className="relative shrink-0">
               <Filter size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none" />
               <select
                 value={filterRole}
                 onChange={(e) => updateUrlParams({ role: e.target.value })}
                 className="pl-8 pr-8 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400 appearance-none font-semibold shadow-2xs cursor-pointer"
+                aria-label="Filter Peran"
               >
                 <option value="">Semua Peran</option>
                 <option value="pelamar">Pelamar</option>
@@ -797,72 +992,175 @@ function AdminUsersContent() {
                 <option value="kampus">Universitas</option>
                 <option value="admin">Admin</option>
               </select>
-            </div>
-          </div>
-
-          {/* Divider line for large screens */}
-          <div className="hidden lg:block w-px h-6 bg-slate-200 dark:bg-slate-800 shrink-0 mx-1"></div>
-
-          {/* Right Group: Date Filters (Tahun, Bulan, Tanggal) */}
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 mr-1 shrink-0">
-              <Calendar size={14} className="text-slate-500 dark:text-slate-400" />
-              <span className="hidden xl:inline text-[11px] uppercase tracking-wider">Periode:</span>
+              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             </div>
 
-            {/* Filter Year */}
-            <select
-              value={filterYear}
-              onChange={(e) => updateUrlParams({ year: e.target.value })}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400 appearance-none font-semibold shadow-2xs cursor-pointer"
-            >
-              <option value="all">Semua Tahun</option>
-              {availableYears.map((y) => (
-                <option key={y} value={y}>Tahun {y}</option>
-              ))}
-            </select>
+            {/* 2. Filter Status */}
+            <div className="relative shrink-0">
+              <CheckCircle2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none" />
+              <select
+                value={filterStatus}
+                onChange={(e) => updateUrlParams({ status: e.target.value })}
+                className="pl-8 pr-8 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400 appearance-none font-semibold shadow-2xs cursor-pointer"
+                aria-label="Filter Status"
+              >
+                <option value="">Semua Status</option>
+                <option value="verified">Verified</option>
+                <option value="unverified">Belum Verifikasi</option>
+                <option value="rejected">Ditolak</option>
+                <option value="banned">Diblokir (Banned)</option>
+              </select>
+              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
 
-            {/* Filter Month */}
-            <select
-              value={filterMonth}
-              onChange={(e) => updateUrlParams({ month: e.target.value })}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400 appearance-none font-semibold shadow-2xs cursor-pointer"
-            >
-              <option value="all">Semua Bulan</option>
-              <option value="01">Januari</option>
-              <option value="02">Februari</option>
-              <option value="03">Maret</option>
-              <option value="04">April</option>
-              <option value="05">Mei</option>
-              <option value="06">Juni</option>
-              <option value="07">Juli</option>
-              <option value="08">Agustus</option>
-              <option value="09">September</option>
-              <option value="10">Oktober</option>
-              <option value="11">November</option>
-              <option value="12">Desember</option>
-            </select>
+            {/* 3. Filter Periode (1 Kotak: Tanggal / Bulan / Tahun) */}
+            <div className="relative shrink-0" ref={periodDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setIsPeriodOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold shadow-2xs transition-colors cursor-pointer ${
+                  isDateFiltered
+                    ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
+                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Calendar size={14} className={isDateFiltered ? 'text-blue-600 dark:text-blue-400 shrink-0' : 'text-slate-500 dark:text-slate-400 shrink-0'} />
+                <span>{periodButtonLabel}</span>
+                <ChevronDown size={13} className={`transition-transform duration-150 ${isPeriodOpen ? 'rotate-180' : ''}`} />
+              </button>
 
-            {/* Filter Specific Date */}
-            <input
-              type="date"
-              value={filterDate}
-              onChange={(e) => updateUrlParams({ date: e.target.value })}
-              className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400 font-semibold shadow-2xs cursor-pointer"
-              title="Pilih Tanggal Spesifik"
-            />
+              {isPeriodOpen && (
+                <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-4 z-30 space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                      <Calendar size={13} className="text-blue-600 dark:text-blue-400" />
+                      Filter Periode Daftar
+                    </span>
+                    {isDateFiltered && (
+                      <button
+                        type="button"
+                        onClick={handleClearDateFilter}
+                        className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Tahun & Bulan */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                        Tahun
+                      </label>
+                      <select
+                        value={filterYear}
+                        onChange={(e) => updateUrlParams({ year: e.target.value, date: '' })}
+                        className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium cursor-pointer"
+                      >
+                        <option value="all">Semua Tahun</option>
+                        {availableYears.map((y) => (
+                          <option key={y} value={y}>{y}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                        Bulan
+                      </label>
+                      <select
+                        value={filterMonth}
+                        onChange={(e) => updateUrlParams({ month: e.target.value, date: '' })}
+                        className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium cursor-pointer"
+                      >
+                        <option value="all">Semua Bulan</option>
+                        <option value="01">Januari</option>
+                        <option value="02">Februari</option>
+                        <option value="03">Maret</option>
+                        <option value="04">April</option>
+                        <option value="05">Mei</option>
+                        <option value="06">Juni</option>
+                        <option value="07">Juli</option>
+                        <option value="08">Agustus</option>
+                        <option value="09">September</option>
+                        <option value="10">Oktober</option>
+                        <option value="11">November</option>
+                        <option value="12">Desember</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Tanggal Spesifik */}
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Atau Pilih Tanggal Spesifik
+                    </label>
+                    <input
+                      type="date"
+                      value={filterDate}
+                      onChange={(e) => updateUrlParams({ date: e.target.value, year: 'all', month: 'all' })}
+                      className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setIsPeriodOpen(false)}
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-xs font-semibold hover:bg-black dark:hover:bg-slate-600 transition-colors cursor-pointer"
+                    >
+                      Selesai
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {isDateFiltered && (
               <button
+                type="button"
                 onClick={handleClearDateFilter}
-                className="px-2.5 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors shrink-0 cursor-pointer text-xs font-bold flex items-center gap-1"
-                title="Reset Filter Tanggal"
+                className="p-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors shrink-0 cursor-pointer"
+                title="Reset Filter Periode"
               >
                 <X size={13} />
-                <span className="hidden sm:inline">Reset</span>
               </button>
             )}
           </div>
+
+          {/* Right Group: Search Input */}
+          <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 w-full lg:w-auto lg:min-w-[300px] xl:min-w-[360px] lg:ml-auto">
+            <div className="relative flex-1">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Cari nama, email, peran..."
+                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-400 text-slate-800 dark:text-slate-200 shadow-2xs font-medium"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  title="Hapus pencarian"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="px-3.5 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-black dark:hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
+            >
+              <Search size={13} />
+              <span>Cari</span>
+            </button>
+          </form>
 
         </div>
       </div>
@@ -1845,6 +2143,37 @@ function AdminUsersContent() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTargetId)}
+        onClose={() => {
+          if (!isDeletingUser) setDeleteTargetId(null);
+        }}
+        onConfirm={confirmDeleteUser}
+        variant="danger"
+        isLoading={isDeletingUser}
+        title="Hapus Pengguna Permanen?"
+        confirmLabel="Ya, Hapus Permanen"
+        cancelLabel="Batal"
+        description={(() => {
+          const targetUser = deleteTargetId
+            ? users.find((u) => u.id === deleteTargetId)
+            : null;
+          return (
+            <span>
+              Apakah Anda yakin ingin menghapus{' '}
+              {targetUser ? (
+                <strong className="text-slate-900 dark:text-white">
+                  {targetUser.name || targetUser.email}
+                </strong>
+              ) : (
+                'pengguna ini'
+              )}{' '}
+              secara permanen? Semua data terkait (CV, lamaran, profil, dsb) akan ikut terhapus dan tidak dapat dikembalikan.
+            </span>
+          );
+        })()}
+      />
 
     </div>
   );

@@ -93,6 +93,31 @@ function AdminVerificationContent() {
     router.push(`?${params.toString()}`, { scroll: false });
   };
 
+  const handleOpenSecureDocument = async (docUrl?: string) => {
+    if (!docUrl) return;
+    // Dokumen lama (/uploads/...) tetap dibuka langsung untuk kompatibilitas
+    if (!docUrl.includes('/secure-document/') && !docUrl.startsWith('/api/')) {
+      window.open(getMediaUrl(docUrl), '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const toastId = toast.loading('Membuka & mendekripsi dokumen...');
+    try {
+      const res = await fetchAuth(docUrl, { method: 'GET' });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Gagal membuka dokumen');
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      toast.dismiss(toastId);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (e: any) {
+      toast.error(e?.message || 'Tidak memiliki akses atau dokumen gagal dibuka', { id: toastId });
+    }
+  };
+
   // Fetch pending companies with GET search query parameter
   const loadPendingCompanies = async (searchQuery: string = activeSearch) => {
     setIsLoading(true);
@@ -383,15 +408,14 @@ function AdminVerificationContent() {
       render: (c) => (
         <div className="flex items-center gap-1.5 flex-wrap">
           {c.nib_document_url ? (
-            <a
-              href={getMediaUrl(c.nib_document_url)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#1A4B9F] dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[11px] font-bold border border-blue-200 dark:border-blue-900/60 transition-colors"
+            <button
+              type="button"
+              onClick={() => handleOpenSecureDocument(c.nib_document_url)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#1A4B9F] dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[11px] font-bold border border-blue-200 dark:border-blue-900/60 transition-colors cursor-pointer"
               title="Lihat Berkas NIB / NPWP"
             >
               <FileText size={12} /> NIB <ExternalLink size={10} />
-            </a>
+            </button>
           ) : (
             <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-400">
               NIB -
@@ -399,15 +423,14 @@ function AdminVerificationContent() {
           )}
 
           {c.hr_id_card_url ? (
-            <a
-              href={getMediaUrl(c.hr_id_card_url)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[11px] font-bold border border-emerald-200 dark:border-emerald-900/60 transition-colors"
+            <button
+              type="button"
+              onClick={() => handleOpenSecureDocument(c.hr_id_card_url)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[11px] font-bold border border-emerald-200 dark:border-emerald-900/60 transition-colors cursor-pointer"
               title="Lihat Berkas ID Card HRD"
             >
               <CreditCard size={12} /> ID Card <ExternalLink size={10} />
-            </a>
+            </button>
           ) : (
             <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-400">
               ID Card -
@@ -864,14 +887,13 @@ function AdminVerificationContent() {
                         {/* Document Chips */}
                         <div className="flex items-center gap-2 mt-3">
                           {c.nib_document_url ? (
-                            <a
-                              href={getMediaUrl(c.nib_document_url)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex-1 text-center py-1 px-2 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#1A4B9F] dark:text-blue-400 hover:bg-blue-100 text-[10px] font-bold border border-blue-200 dark:border-blue-900 inline-flex items-center justify-center gap-1"
+                            <button
+                              type="button"
+                              onClick={() => handleOpenSecureDocument(c.nib_document_url)}
+                              className="flex-1 text-center py-1 px-2 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#1A4B9F] dark:text-blue-400 hover:bg-blue-100 text-[10px] font-bold border border-blue-200 dark:border-blue-900 inline-flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <FileText size={11} /> Berkas NIB
-                            </a>
+                            </button>
                           ) : (
                             <span className="flex-1 text-center py-1 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 text-[10px]">
                               NIB (-)
@@ -879,14 +901,13 @@ function AdminVerificationContent() {
                           )}
 
                           {c.hr_id_card_url ? (
-                            <a
-                              href={getMediaUrl(c.hr_id_card_url)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex-1 text-center py-1 px-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 text-[10px] font-bold border border-emerald-200 dark:border-emerald-900 inline-flex items-center justify-center gap-1"
+                            <button
+                              type="button"
+                              onClick={() => handleOpenSecureDocument(c.hr_id_card_url)}
+                              className="flex-1 text-center py-1 px-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 text-[10px] font-bold border border-emerald-200 dark:border-emerald-900 inline-flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <CreditCard size={11} /> ID Card HR
-                            </a>
+                            </button>
                           ) : (
                             <span className="flex-1 text-center py-1 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 text-[10px]">
                               ID Card (-)
@@ -1172,14 +1193,13 @@ function AdminVerificationContent() {
                     </div>
 
                     {selectedCompany.nib_document_url ? (
-                      <a
-                        href={getMediaUrl(selectedCompany.nib_document_url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold text-[11px] hover:bg-blue-700 transition-colors inline-flex items-center gap-1 shrink-0"
+                      <button
+                        type="button"
+                        onClick={() => handleOpenSecureDocument(selectedCompany.nib_document_url)}
+                        className="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold text-[11px] hover:bg-blue-700 transition-colors inline-flex items-center gap-1 shrink-0 cursor-pointer"
                       >
                         Buka <ExternalLink size={11} />
-                      </a>
+                      </button>
                     ) : (
                       <span className="text-[10px] text-slate-400 px-2">Kosong</span>
                     )}
@@ -1202,14 +1222,13 @@ function AdminVerificationContent() {
                     </div>
 
                     {selectedCompany.hr_id_card_url ? (
-                      <a
-                        href={getMediaUrl(selectedCompany.hr_id_card_url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold text-[11px] hover:bg-emerald-700 transition-colors inline-flex items-center gap-1 shrink-0"
+                      <button
+                        type="button"
+                        onClick={() => handleOpenSecureDocument(selectedCompany.hr_id_card_url)}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold text-[11px] hover:bg-emerald-700 transition-colors inline-flex items-center gap-1 shrink-0 cursor-pointer"
                       >
                         Buka <ExternalLink size={11} />
-                      </a>
+                      </button>
                     ) : (
                       <span className="text-[10px] text-slate-400 px-2">Kosong</span>
                     )}
