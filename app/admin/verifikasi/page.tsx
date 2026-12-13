@@ -301,8 +301,8 @@ function AdminVerificationContent() {
       key: 'no',
       header: 'No',
       align: 'center',
-      className: 'w-12 text-center text-slate-500 dark:text-slate-400 font-medium',
-      headerClassName: 'w-12 text-center',
+      className: 'w-10 text-center text-slate-500 dark:text-slate-400 font-medium',
+      headerClassName: 'w-10 text-center',
       render: (_, index) => index + 1
     },
     {
@@ -310,29 +310,32 @@ function AdminVerificationContent() {
       header: 'Perusahaan/UMKM',
       align: 'left',
       render: (c) => (
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900 text-[#1A4B9F] dark:text-blue-400 flex items-center justify-center font-bold text-xs shrink-0">
-            {c.nama_perusahaan ? c.nama_perusahaan.slice(0, 2).toUpperCase() : <Building2 size={16} />}
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900 text-[#1A4B9F] dark:text-blue-400 flex items-center justify-center font-bold text-[11px] shrink-0">
+            {c.nama_perusahaan ? c.nama_perusahaan.slice(0, 2).toUpperCase() : <Building2 size={14} />}
           </div>
           <div className="min-w-0">
             <button
               onClick={() => setSelectedCompany(c)}
-              className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm hover:text-blue-600 dark:hover:text-blue-400 text-left block truncate max-w-[200px]"
+              className="font-bold text-slate-800 dark:text-white text-xs hover:text-blue-600 dark:hover:text-blue-400 text-left block truncate max-w-[140px] xl:max-w-[180px]"
               title={c.nama_perusahaan}
             >
               {c.nama_perusahaan || '-'}
             </button>
-            <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 block truncate max-w-[140px]">
-                {[c.kota, c.provinsi].filter(Boolean).join(', ') || 'Lokasi belum diisi'}
+            <div className="flex items-center gap-1 flex-wrap mt-0.5">
+              <span
+                className="text-[10px] text-slate-400 dark:text-slate-500 block truncate max-w-[130px] xl:max-w-[170px]"
+                title={[c.alamat, c.kota, c.provinsi].filter(Boolean).join(', ') || 'Lokasi belum diisi'}
+              >
+                {[c.alamat, c.kota, c.provinsi].filter(Boolean).join(', ') || 'Lokasi belum diisi'}
               </span>
               {c.email && (
-                <span className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                <span className={`inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold whitespace-nowrap ${
                   c.is_gmail || c.email.toLowerCase().includes('@gmail.com')
                     ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300'
                     : 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300'
                 }`}>
-                  {c.is_gmail || c.email.toLowerCase().includes('@gmail.com') ? 'Gmail (Wajib NIB)' : 'Domain Perusahaan/UMKM'}
+                  {c.is_gmail || c.email.toLowerCase().includes('@gmail.com') ? 'Gmail (Wajib NIB)' : 'Domain Resmi'}
                 </span>
               )}
             </div>
@@ -342,16 +345,16 @@ function AdminVerificationContent() {
     },
     {
       key: 'industri_ukuran',
-      header: 'Sektor & Skala Karyawan',
+      header: 'Sektor & Skala',
       align: 'left',
       render: (c) => (
         <div>
-          <span className="font-semibold text-slate-800 dark:text-slate-200 block truncate max-w-[170px]" title={c.industri}>
+          <span className="font-semibold text-slate-800 dark:text-slate-200 block truncate max-w-[125px] xl:max-w-[160px]" title={c.industri}>
             {c.industri || '-'}
           </span>
           <span className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5" title={c.ukuran}>
-            <Users size={11} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="truncate max-w-[150px]">{c.ukuran || '-'}</span>
+            <Users size={10} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span className="truncate max-w-[115px] xl:max-w-[145px]">{c.ukuran || '-'}</span>
           </span>
         </div>
       )
@@ -362,10 +365,10 @@ function AdminVerificationContent() {
       align: 'left',
       render: (c) => (
         <div>
-          <span className="font-mono font-bold text-slate-800 dark:text-slate-200 block">
+          <span className="font-mono font-bold text-slate-800 dark:text-slate-200 block truncate max-w-[115px] xl:max-w-[140px]" title={c.nib_number}>
             {c.nib_number || '-'}
           </span>
-          <span className="text-[10px] text-slate-400 block">
+          <span className="text-[10px] text-slate-400 block whitespace-nowrap">
             Tahun: {c.tahun_berdiri || '-'}
           </span>
         </div>
@@ -377,12 +380,12 @@ function AdminVerificationContent() {
       align: 'left',
       render: (c) => (
         <div className="flex flex-col min-w-0">
-          <span className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[150px]">
+          <span className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[120px] xl:max-w-[145px]" title={c.hr_name}>
             {c.hr_name || '-'}
           </span>
-          <div className="flex items-center gap-2 mt-0.5">
+          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
             {c.hr_position && (
-              <span className="text-[10px] text-slate-500 capitalize truncate max-w-[90px]">
+              <span className="text-[10px] text-slate-500 capitalize truncate max-w-[70px]">
                 {c.hr_position}
               </span>
             )}
@@ -391,10 +394,10 @@ function AdminVerificationContent() {
                 href={`https://wa.me/${c.hr_whatsapp.replace(/[^0-9]/g, '')}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[10px] text-emerald-600 hover:text-emerald-700 font-semibold inline-flex items-center gap-0.5 shrink-0"
-                title="Chat WhatsApp"
+                className="text-[10px] text-emerald-600 hover:text-emerald-700 font-semibold inline-flex items-center gap-0.5 shrink-0 max-w-[110px] truncate"
+                title={`Chat WhatsApp: ${c.hr_whatsapp}`}
               >
-                <Phone size={10} /> {c.hr_whatsapp}
+                <Phone size={10} className="shrink-0" /> <span className="truncate">{c.hr_whatsapp}</span>
               </a>
             )}
           </div>
@@ -403,21 +406,21 @@ function AdminVerificationContent() {
     },
     {
       key: 'berkas',
-      header: 'Berkas Legalitas',
+      header: 'Berkas',
       align: 'left',
       render: (c) => (
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex flex-col gap-1 items-start">
           {c.nib_document_url ? (
             <button
               type="button"
               onClick={() => handleOpenSecureDocument(c.nib_document_url)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#1A4B9F] dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[11px] font-bold border border-blue-200 dark:border-blue-900/60 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-[#1A4B9F] dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[10px] font-bold border border-blue-200 dark:border-blue-900/60 transition-colors cursor-pointer whitespace-nowrap"
               title="Lihat Berkas NIB / NPWP"
             >
-              <FileText size={12} /> NIB <ExternalLink size={10} />
+              <FileText size={11} /> NIB <ExternalLink size={9} />
             </button>
           ) : (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-400">
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-400 whitespace-nowrap">
               NIB -
             </span>
           )}
@@ -426,13 +429,13 @@ function AdminVerificationContent() {
             <button
               type="button"
               onClick={() => handleOpenSecureDocument(c.hr_id_card_url)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[11px] font-bold border border-emerald-200 dark:border-emerald-900/60 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[10px] font-bold border border-emerald-200 dark:border-emerald-900/60 transition-colors cursor-pointer whitespace-nowrap"
               title="Lihat Berkas ID Card HRD"
             >
-              <CreditCard size={12} /> ID Card <ExternalLink size={10} />
+              <CreditCard size={11} /> ID Card <ExternalLink size={9} />
             </button>
           ) : (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-400">
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-400 whitespace-nowrap">
               ID Card -
             </span>
           )}
@@ -446,18 +449,18 @@ function AdminVerificationContent() {
       render: (c) => (
         <div className="flex flex-col gap-1 items-start">
           {c.is_banned ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 text-[10px] font-bold border border-rose-300 dark:border-rose-800">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 text-[10px] font-bold border border-rose-300 dark:border-rose-800 whitespace-nowrap">
               <ShieldBan size={10} /> BANNED
             </span>
           ) : c.status === 'REJECTED' ? (
             <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 text-[10px] font-bold border border-rose-200 dark:border-rose-800"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 text-[10px] font-bold border border-rose-200 dark:border-rose-800 whitespace-nowrap"
               title={c.rejection_reason || 'Verifikasi ditolak'}
             >
               <XCircle size={10} /> Ditolak
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 text-[10px] font-bold border border-amber-200 dark:border-amber-800">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 text-[10px] font-bold border border-amber-200 dark:border-amber-800 whitespace-nowrap">
               <Clock size={10} /> Belum Verifikasi
             </span>
           )}
@@ -473,21 +476,21 @@ function AdminVerificationContent() {
       render: (c) => {
         const isApproving = approvingId === c.id;
         return c.status === 'REJECTED' ? (
-          <div className="flex items-center justify-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 text-[11px] font-bold">
-              <Clock size={12} className="animate-pulse text-amber-600 dark:text-amber-400" />
-              Menunggu upload ulang
+          <div className="flex items-center justify-center gap-1">
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 text-[10px] font-bold whitespace-nowrap">
+              <Clock size={11} className="animate-pulse text-amber-600 dark:text-amber-400" />
+              Menunggu
             </span>
             <button
               onClick={() => setSelectedCompany(c)}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               title="Lihat Rincian Lengkap"
             >
-              <Eye size={14} />
+              <Eye size={13} />
             </button>
             <button
               onClick={() => handleOpenRejectModal(c)}
-              className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-800/80 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors"
+              className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-800/80 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
               title="Ubah Catatan Penolakan"
             >
               <Edit size={13} />
@@ -495,7 +498,7 @@ function AdminVerificationContent() {
             <button
               onClick={() => handleBanCompany(c)}
               disabled={isApproving || isRejecting}
-              className={`p-1.5 rounded-lg border transition-colors ${
+              className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                 c.is_banned
                   ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-800'
                   : 'bg-slate-100 dark:bg-slate-800 text-black dark:text-white hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 border-slate-200 dark:border-slate-700'
@@ -503,32 +506,32 @@ function AdminVerificationContent() {
               title={c.is_banned ? 'Unban Akun Perusahaan/UMKM' : 'Ban Akun Perusahaan/UMKM (Spam / Iseng)'}
             >
               {c.is_banned ? (
-                <ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400" />
+                <ShieldCheck size={13} className="text-emerald-600 dark:text-emerald-400" />
               ) : (
-                <ShieldBan size={14} className="text-black dark:text-white" />
+                <ShieldBan size={13} className="text-black dark:text-white" />
               )}
             </button>
           </div>
         ) : (
-          <div className="flex items-center justify-center gap-1.5">
+          <div className="flex items-center justify-center gap-1">
             <button
               onClick={() => setSelectedCompany(c)}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               title="Lihat Rincian Lengkap"
             >
-              <Eye size={15} />
+              <Eye size={13} />
             </button>
 
             <button
               onClick={() => handleApprove(c.id, c.nama_perusahaan)}
               disabled={isApproving || isRejecting}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] shadow-xs transition-all disabled:opacity-50 whitespace-nowrap cursor-pointer"
               title="Setujui Akun Perusahaan/UMKM"
             >
               {isApproving ? (
-                <RefreshCw size={13} className="animate-spin" />
+                <RefreshCw size={12} className="animate-spin" />
               ) : (
-                <ShieldCheck size={14} />
+                <ShieldCheck size={12} />
               )}
               <span>Setujui</span>
             </button>
@@ -536,17 +539,17 @@ function AdminVerificationContent() {
             <button
               onClick={() => handleOpenRejectModal(c)}
               disabled={isApproving || isRejecting}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 font-bold text-xs border border-rose-200 dark:border-rose-800 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 font-bold text-[11px] border border-rose-200 dark:border-rose-800 transition-all disabled:opacity-50 whitespace-nowrap cursor-pointer"
               title="Tolak Verifikasi & Minta Perbaikan Dokumen"
             >
-              <XCircle size={14} />
+              <XCircle size={12} />
               <span>Tolak</span>
             </button>
 
             <button
               onClick={() => handleBanCompany(c)}
               disabled={isApproving || isRejecting}
-              className={`p-1.5 rounded-lg border transition-colors ${
+              className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                 c.is_banned
                   ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-800'
                   : 'bg-slate-100 dark:bg-slate-800 text-black dark:text-white hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 border-slate-200 dark:border-slate-700'
@@ -554,9 +557,9 @@ function AdminVerificationContent() {
               title={c.is_banned ? 'Unban Akun Perusahaan/UMKM' : 'Ban Akun Perusahaan/UMKM (Spam / Iseng)'}
             >
               {c.is_banned ? (
-                <ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400" />
+                <ShieldCheck size={13} className="text-emerald-600 dark:text-emerald-400" />
               ) : (
-                <ShieldBan size={14} className="text-black dark:text-white" />
+                <ShieldBan size={13} className="text-black dark:text-white" />
               )}
             </button>
           </div>
@@ -566,37 +569,154 @@ function AdminVerificationContent() {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
+    <div className="space-y-5 font-sans antialiased">
+      {/* Top Header Row: Title & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-800 dark:text-white">
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               Verifikasi Legalitas Perusahaan/UMKM
             </h1>
             {!isLoading && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                {pendingCount} Belum Verifikasi
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                {filteredCompanies.length} Perusahaan/UMKM
               </span>
             )}
           </div>
-          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1">
+          <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">
             Tinjau berkas legalitas (NIB &amp; ID Card HR) dan setujui Perusahaan/UMKM baru yang mendaftar.
           </p>
         </div>
 
-        {/* Toolbar: GET Search Form, Refresh, View Toggle */}
-        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-          {/* Search Form via GET */}
-          <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 w-full sm:w-auto">
-            <div className="relative flex-1 sm:w-72">
+        {/* Action Buttons: View Mode Toggle & Refresh */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 shrink-0 shadow-2xs">
+            <button
+              onClick={() => setViewMode('table')}
+              title="Tampilan Tabel Kompak"
+              className={`p-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === 'table'
+                  ? 'bg-slate-900 text-white dark:bg-slate-700 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              <List size={15} />
+            </button>
+            <button
+              onClick={() => setViewMode('grid')}
+              title="Tampilan Kartu Ringkas"
+              className={`p-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-slate-900 text-white dark:bg-slate-700 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              <LayoutGrid size={15} />
+            </button>
+          </div>
+
+          <button
+            onClick={() => loadPendingCompanies(activeSearch)}
+            disabled={isLoading}
+            title="Muat Ulang Data"
+            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer shadow-2xs"
+          >
+            <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+          </button>
+        </div>
+      </div>
+
+      {/* Filter Card Container: Status Tabs (Left) & Search (Right) */}
+      <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+          {/* Left Group: Status Tabs */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('PENDING');
+                setCurrentPage(1);
+              }}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-2 cursor-pointer border ${
+                statusFilter === 'PENDING'
+                  ? 'bg-slate-900 dark:bg-slate-800 text-white border-slate-900 dark:border-slate-700 shadow-2xs'
+                  : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Clock size={13} />
+              <span>Belum Verifikasi</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  statusFilter === 'PENDING'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                }`}
+              >
+                {pendingCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('REJECTED');
+                setCurrentPage(1);
+              }}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-2 cursor-pointer border ${
+                statusFilter === 'REJECTED'
+                  ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
+                  : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <XCircle size={13} />
+              <span>Ditolak</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  statusFilter === 'REJECTED'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
+                }`}
+              >
+                {rejectedCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('ALL');
+                setCurrentPage(1);
+              }}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-2 cursor-pointer border ${
+                statusFilter === 'ALL'
+                  ? 'bg-slate-900 dark:bg-slate-800 text-white border-slate-900 dark:border-slate-700 shadow-2xs'
+                  : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Building2 size={13} />
+              <span>Semua Status</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  statusFilter === 'ALL'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                {totalCount}
+              </span>
+            </button>
+          </div>
+
+          {/* Right Group: Search Form */}
+          <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 w-full lg:w-auto lg:min-w-[300px] xl:min-w-[360px] lg:ml-auto">
+            <div className="relative flex-1">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Cari Perusahaan/UMKM, NIB, PIC..."
-                className="w-full pl-9 pr-8 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-slate-800 dark:text-slate-200 shadow-xs"
+                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-400 text-slate-800 dark:text-slate-200 shadow-2xs font-medium"
               />
               {searchInput && (
                 <button
@@ -613,134 +733,13 @@ function AdminVerificationContent() {
             <button
               type="submit"
               disabled={isLoading}
-              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors inline-flex items-center gap-1.5 shrink-0"
-              title="Cari (GET)"
+              className="px-3.5 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-black dark:hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
             >
               <Search size={13} />
-              <span className="hidden sm:inline">Cari</span>
+              <span>Cari</span>
             </button>
           </form>
-
-          {/* View Mode Toggle */}
-          <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-1 shrink-0">
-            <button
-              onClick={() => setViewMode('table')}
-              title="Tampilan Tabel Kompak"
-              className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === 'table'
-                  ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <List size={16} />
-            </button>
-            <button
-              onClick={() => setViewMode('grid')}
-              title="Tampilan Kartu Ringkas"
-              className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === 'grid'
-                  ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <LayoutGrid size={16} />
-            </button>
-          </div>
-
-          {/* Refresh Button */}
-          <button
-            onClick={() => loadPendingCompanies(activeSearch)}
-            disabled={isLoading}
-            title="Muat Ulang"
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 transition-colors shrink-0"
-          >
-            <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
-          </button>
         </div>
-      </div>
-
-      {/* Filter Status Tabs */}
-      <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setStatusFilter('PENDING');
-              setCurrentPage(1);
-            }}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 ${
-              statusFilter === 'PENDING'
-                ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            <Clock size={13} />
-            <span>Belum Verifikasi</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                statusFilter === 'PENDING'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-              }`}
-            >
-              {pendingCount}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setStatusFilter('REJECTED');
-              setCurrentPage(1);
-            }}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 ${
-              statusFilter === 'REJECTED'
-                ? 'bg-rose-600 text-white shadow-sm shadow-rose-500/20'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            <XCircle size={13} />
-            <span>Ditolak</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                statusFilter === 'REJECTED'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
-              }`}
-            >
-              {rejectedCount}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setStatusFilter('ALL');
-              setCurrentPage(1);
-            }}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2 ${
-              statusFilter === 'ALL'
-                ? 'bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            <Building2 size={13} />
-            <span>Semua Status</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                statusFilter === 'ALL'
-                  ? 'bg-white/20 dark:bg-slate-900/20'
-                  : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-              }`}
-            >
-              {totalCount}
-            </span>
-          </button>
-        </div>
-
-        <span className="text-xs text-slate-400">
-          Menampilkan {filteredCompanies.length} Perusahaan/UMKM
-        </span>
       </div>
 
       {/* Active Search Filter Banner */}
@@ -772,6 +771,7 @@ function AdminVerificationContent() {
           pageSize={10}
           currentPage={currentPage}
           onPageChange={setCurrentPage}
+          compact
           emptyTitle={
             activeSearch
               ? 'Tidak Ada Perusahaan/UMKM Ditemukan'
@@ -840,8 +840,11 @@ function AdminVerificationContent() {
                               >
                                 {c.nama_perusahaan || '-'}
                               </h3>
-                              <span className="text-[11px] text-slate-400 block truncate">
-                                {[c.kota, c.provinsi].filter(Boolean).join(', ') || 'Lokasi belum diisi'}
+                              <span
+                                className="text-[11px] text-slate-400 block truncate"
+                                title={[c.alamat, c.kota, c.provinsi].filter(Boolean).join(', ') || 'Lokasi belum diisi'}
+                              >
+                                {[c.alamat, c.kota, c.provinsi].filter(Boolean).join(', ') || 'Lokasi belum diisi'}
                               </span>
                             </div>
                           </div>

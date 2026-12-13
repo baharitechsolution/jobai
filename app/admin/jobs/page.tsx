@@ -328,8 +328,8 @@ function AdminJobsContent() {
       key: 'no',
       header: 'No',
       align: 'center',
-      className: 'w-12 text-center text-slate-500 dark:text-slate-400 font-semibold',
-      headerClassName: 'w-12 text-center',
+      className: 'w-10 text-center text-slate-500 dark:text-slate-400 font-semibold',
+      headerClassName: 'w-10 text-center',
       render: (_, index) => (currentPage - 1) * 10 + index + 1
     },
     {
@@ -337,7 +337,7 @@ function AdminJobsContent() {
       header: 'Lowongan & Posisi',
       align: 'left',
       render: (job) => (
-        <div className="flex flex-col min-w-0">
+        <div className="flex flex-col min-w-0 max-w-[160px] xl:max-w-[220px]">
           <span className="font-bold text-slate-900 dark:text-white text-xs truncate" title={job.judul_posisi}>
             {job.judul_posisi}
           </span>
@@ -346,7 +346,7 @@ function AdminJobsContent() {
               ID: {job.id.substring(0, 8)}...
             </span>
             {job.kategori?.nama_kategori && (
-              <span className="text-[10px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 px-2 py-0.2 rounded border border-blue-200 dark:border-blue-900/60">
+              <span className="text-[10px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 px-1.5 py-0.2 rounded border border-blue-200 dark:border-blue-900/60 truncate max-w-[110px]">
                 {job.kategori.nama_kategori}
               </span>
             )}
@@ -359,16 +359,16 @@ function AdminJobsContent() {
       header: 'Perusahaan/UMKM',
       align: 'left',
       render: (job) => (
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center font-bold text-xs shrink-0 border border-slate-200 dark:border-slate-700">
-            {job.perusahaan?.nama_perusahaan ? job.perusahaan.nama_perusahaan.slice(0, 2).toUpperCase() : <Building2 size={14} />}
+        <div className="flex items-center gap-2 min-w-0 max-w-[150px] xl:max-w-[190px]">
+          <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center font-bold text-[11px] shrink-0 border border-slate-200 dark:border-slate-700">
+            {job.perusahaan?.nama_perusahaan ? job.perusahaan.nama_perusahaan.slice(0, 2).toUpperCase() : <Building2 size={13} />}
           </div>
           <div className="min-w-0">
-            <span className="font-bold text-slate-800 dark:text-slate-200 text-xs block truncate">
+            <span className="font-bold text-slate-800 dark:text-slate-200 text-xs block truncate" title={job.perusahaan?.nama_perusahaan}>
               {job.perusahaan?.nama_perusahaan || '-'}
             </span>
             {job.perusahaan?.kota && (
-              <span className="text-[11px] text-slate-400 block truncate">
+              <span className="text-[10px] text-slate-400 block truncate">
                 {job.perusahaan.kota}
               </span>
             )}
@@ -466,8 +466,8 @@ function AdminJobsContent() {
       key: 'actions',
       header: 'Aksi',
       align: 'right',
-      className: 'w-36 text-right',
-      headerClassName: 'w-36 text-right',
+      className: 'w-20 text-right',
+      headerClassName: 'w-20 text-right',
       render: (job) => {
         const isActive = job.status === 'active' || job.status === 'published';
         return (
@@ -885,6 +885,7 @@ function AdminJobsContent() {
         pageSize={10}
         currentPage={currentPage}
         onPageChange={setCurrentPage}
+        compact
         emptyTitle={activeSearch ? 'Tidak Ada Lowongan Ditemukan' : 'Belum Ada Lowongan Pekerjaan'}
         emptyDescription={
           activeSearch

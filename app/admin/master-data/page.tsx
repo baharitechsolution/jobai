@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Search, Plus, Edit, Trash2, Database, LayoutTemplate, AlertTriangle } from 'lucide-react';
 import { fetchAuth } from '@/lib/api/auth';
 import { toast } from 'react-hot-toast';
+import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 
 interface Category {
   id: string;
@@ -21,6 +22,7 @@ function MasterDataContent() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const updateUrlParams = (updates: Record<string, string>) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -123,120 +125,156 @@ function MasterDataContent() {
   );
 
   return (
-    <div className="space-y-6 font-sans antialiased">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="space-y-5 font-sans antialiased">
+      {/* Top Header Row: Title & Primary Action */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <Database className="text-black dark:text-white" size={24} /> Master Data
-          </h1>
-          <p className="text-slate-500 text-sm mt-1">Kelola data referensi seperti Kategori Pekerjaan.</p>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Master Data
+            </h1>
+            {!isLoading && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                {filteredCategories.length} Kategori
+              </span>
+            )}
+          </div>
+          <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">
+            Kelola data referensi seperti Kategori Pekerjaan.
+          </p>
         </div>
-      </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800">
         <button
-          onClick={() => {
-            setActiveTab('kategori');
-            updateUrlParams({ tab: 'kategori' });
-          }}
-          className={`px-4 py-3 text-xs font-extrabold border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${
-            activeTab === 'kategori' 
-              ? 'border-black text-slate-900 dark:text-white' 
-              : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
-          }`}
+          onClick={() => handleOpenModal('add')}
+          className="px-4 py-2.5 bg-black hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-sm transition-all inline-flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-auto"
         >
-          <LayoutTemplate size={16} className="text-black dark:text-white" />
-          Kategori Lowongan
+          <Plus size={16} />
+          <span>Tambah Kategori</span>
         </button>
       </div>
 
       {activeTab === 'kategori' && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <form 
-              className="flex items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                updateUrlParams({ search: searchQuery });
-              }}
-            >
-              <div className="relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-black dark:text-white" />
-                <input 
-                  type="text"
-                  placeholder="Cari kategori..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 pr-4 py-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium"
-                />
+          {/* Filter Card Container: Tabs (Left) & Search (Right) */}
+          <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+            <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setActiveTab('kategori');
+                    updateUrlParams({ tab: 'kategori' });
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-2 cursor-pointer border ${
+                    activeTab === 'kategori'
+                      ? 'bg-slate-900 dark:bg-slate-800 text-white border-slate-900 dark:border-slate-700 shadow-2xs'
+                      : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100'
+                  }`}
+                >
+                  <LayoutTemplate size={14} />
+                  <span>Kategori Lowongan</span>
+                </button>
               </div>
-              <button
-                type="submit"
-                className="px-4 py-2 bg-black hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition-colors shadow-xs cursor-pointer"
-              >
-                Cari
-              </button>
-            </form>
-            <button 
-              onClick={() => handleOpenModal('add')}
-              className="px-4 py-2 bg-black hover:bg-slate-800 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
-            >
-              <Plus size={16} className="text-white" /> Tambah Kategori
-            </button>
-          </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-[11px] uppercase font-bold border-b border-slate-200 dark:border-slate-800">
-                  <tr>
-                    <th className="px-6 py-4">No</th>
-                    <th className="px-6 py-4">Nama Kategori</th>
-                    <th className="px-6 py-4">Deskripsi</th>
-                    <th className="px-6 py-4 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-slate-400 font-medium">Memuat data...</td>
-                    </tr>
-                  ) : filteredCategories.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-slate-400 font-medium">Tidak ada kategori ditemukan.</td>
-                    </tr>
-                  ) : (
-                    filteredCategories.map((cat, index) => (
-                      <tr key={cat.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                        <td className="px-6 py-4 text-slate-500 font-medium">{index + 1}</td>
-                        <td className="px-6 py-4 font-bold text-slate-900 dark:text-white">{cat.nama_kategori}</td>
-                        <td className="px-6 py-4 text-slate-600 dark:text-slate-400">{cat.deskripsi || '-'}</td>
-                        <td className="px-6 py-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button 
-                              onClick={() => handleOpenModal('edit', cat)}
-                              title="Edit Kategori"
-                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-black dark:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors border border-slate-200 dark:border-slate-700"
-                            >
-                              <Edit size={15} className="text-black dark:text-white" />
-                            </button>
-                            <button 
-                              onClick={() => setConfirmDelete({ isOpen: true, id: cat.id, name: cat.nama_kategori })}
-                              title="Hapus Kategori"
-                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-black dark:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors border border-slate-200 dark:border-slate-700"
-                            >
-                              <Trash2 size={15} className="text-black dark:text-white" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+              <form
+                className="flex items-center gap-1.5 w-full lg:w-auto lg:min-w-[300px] xl:min-w-[360px] lg:ml-auto"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateUrlParams({ search: searchQuery });
+                }}
+              >
+                <div className="relative flex-1">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Cari kategori..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-400 text-slate-800 dark:text-slate-200 shadow-2xs font-medium"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-3.5 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-black dark:hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
+                >
+                  <Search size={13} />
+                  <span>Cari</span>
+                </button>
+              </form>
             </div>
           </div>
+
+          <DataTable<Category>
+            data={filteredCategories}
+            keyExtractor={(cat) => cat.id}
+            isLoading={isLoading}
+            pageSize={10}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+            emptyTitle={searchQuery ? 'Kategori Tidak Ditemukan' : 'Belum Ada Kategori'}
+            emptyDescription={
+              searchQuery
+                ? `Tidak ada kategori yang cocok dengan "${searchQuery}".`
+                : 'Belum ada data kategori pekerjaan yang terdaftar.'
+            }
+            columns={[
+              {
+                key: 'no',
+                header: 'No',
+                align: 'center',
+                className: 'w-14 text-center text-slate-500 font-medium',
+                headerClassName: 'w-14 text-center',
+                render: (_, index) => (currentPage - 1) * 10 + index + 1
+              },
+              {
+                key: 'nama_kategori',
+                header: 'Nama Kategori',
+                align: 'left',
+                render: (cat) => (
+                  <span className="font-bold text-slate-900 dark:text-white text-xs">
+                    {cat.nama_kategori}
+                  </span>
+                )
+              },
+              {
+                key: 'deskripsi',
+                header: 'Deskripsi',
+                align: 'left',
+                render: (cat) => (
+                  <span className="text-slate-600 dark:text-slate-400 text-xs">
+                    {cat.deskripsi || '-'}
+                  </span>
+                )
+              },
+              {
+                key: 'actions',
+                header: 'Aksi',
+                align: 'right',
+                className: 'w-28 text-right',
+                headerClassName: 'w-28 text-right',
+                render: (cat) => (
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      onClick={() => handleOpenModal('edit', cat)}
+                      title="Edit Kategori"
+                      className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-black dark:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer"
+                    >
+                      <Edit size={15} className="text-black dark:text-white" />
+                    </button>
+                    <button
+                      onClick={() => setConfirmDelete({ isOpen: true, id: cat.id, name: cat.nama_kategori })}
+                      title="Hapus Kategori"
+                      className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-black dark:text-white hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-rose-600 transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                )
+              }
+            ] satisfies ColumnDef<Category>[]}
+          />
         </div>
       )}
 

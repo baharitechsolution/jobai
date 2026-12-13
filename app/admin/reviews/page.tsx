@@ -241,109 +241,147 @@ function AdminReviewsContent() {
   ];
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-5 font-sans antialiased pb-12">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <MessageSquareQuote className="text-slate-900 dark:text-white" size={24} />
-            Manajemen Ulasan & Feedback
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Kelola ulasan, masukan pengguna, dan penilaian bintang yang dikirimkan oleh pelamar & Perusahaan/UMKM.
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Manajemen Ulasan &amp; Feedback
+            </h1>
+            {!isLoading && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                {reviews.length} Ulasan
+              </span>
+            )}
+          </div>
+          <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">
+            Kelola ulasan, masukan pengguna, dan penilaian bintang yang dikirimkan oleh pelamar &amp; Perusahaan/UMKM.
           </p>
         </div>
 
         <button
           onClick={() => loadReviews()}
           disabled={isLoading}
-          className="self-start sm:self-auto px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 font-bold text-xs flex items-center gap-2 transition-all shadow-2xs"
+          title="Muat Ulang Data"
+          className="self-start sm:self-auto p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer shadow-2xs"
         >
-          <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-          <span>Muat Ulang Data</span>
+          <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
         </button>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#1A4B9F] dark:text-blue-400 flex items-center justify-center shrink-0">
-            <MessageSquareQuote size={22} />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Total Ulasan
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#1A4B9F] dark:text-blue-400 flex items-center justify-center shrink-0">
+              <MessageSquareQuote size={15} />
+            </span>
           </div>
-          <div>
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Ulasan</span>
-            <span className="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 block">{stats.total}</span>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-500 flex items-center justify-center shrink-0">
-            <Star size={22} className="fill-amber-400" />
-          </div>
-          <div>
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Rata-Rata Penilaian</span>
-            <span className="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 block">{stats.avgRating} / 5.0</span>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : stats.total.toLocaleString('id-ID')}
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <CheckCircle2 size={22} />
+        <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Rata-Rata Penilaian
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-500 flex items-center justify-center shrink-0">
+              <Star size={15} className="fill-amber-400" />
+            </span>
           </div>
-          <div>
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Bintang 5 Sempurna</span>
-            <span className="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 block">{stats.fiveStarCount}</span>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : `${stats.avgRating} / 5.0`}
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Bintang 5 Sempurna
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <CheckCircle2 size={15} />
+            </span>
+          </div>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {isLoading ? '...' : stats.fiveStarCount.toLocaleString('id-ID')}
           </div>
         </div>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-        <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-80">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Cari nama pengulas, isi komentar..."
-            className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-slate-400"
-          />
-          {searchInput && (
-            <button
-              type="button"
-              onClick={handleClearSearch}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            >
-              <X size={14} />
-            </button>
-          )}
-        </form>
+      {/* Filter Card Container: Filter (Left) & Search (Right) */}
+      <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+          {/* Left Group: Filter Penilaian */}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="relative shrink-0">
+              <Star size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none" />
+              <select
+                value={filterRating}
+                onChange={(e) => updateUrlParams({ rating: e.target.value })}
+                aria-label="Filter Penilaian"
+                className="pl-8 pr-8 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400 appearance-none font-semibold shadow-2xs cursor-pointer"
+              >
+                <option value="">Semua Penilaian (Star)</option>
+                <option value="5">5 Bintang (Sempurna)</option>
+                <option value="4">4 Bintang (Sangat Baik)</option>
+                <option value="3">3 Bintang (Cukup)</option>
+                <option value="2">2 Bintang (Kurang)</option>
+                <option value="1">1 Bintang (Buruk)</option>
+              </select>
+              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-          <div className="relative">
-            <select
-              value={filterRating}
-              onChange={(e) => updateUrlParams({ rating: e.target.value })}
-              className="appearance-none bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 pr-8 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
-            >
-              <option value="">Semua Penilaian (Star)</option>
-              <option value="5">5 Bintang (Sempurna)</option>
-              <option value="4">4 Bintang (Sangat Baik)</option>
-              <option value="3">3 Bintang (Cukup)</option>
-              <option value="2">2 Bintang (Kurang)</option>
-              <option value="1">1 Bintang (Buruk)</option>
-            </select>
-            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            {(activeSearch || filterRating) && (
+              <button
+                type="button"
+                onClick={() => updateUrlParams({ search: '', rating: '' })}
+                className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <X size={13} />
+                <span>Reset</span>
+              </button>
+            )}
           </div>
 
-          {(activeSearch || filterRating) && (
+          {/* Right Group: Search Input */}
+          <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 w-full lg:w-auto lg:min-w-[300px] xl:min-w-[360px] lg:ml-auto">
+            <div className="relative flex-1">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Cari nama pengulas, isi komentar..."
+                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-400 text-slate-800 dark:text-slate-200 shadow-2xs font-medium"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  title="Hapus pencarian"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
             <button
-              onClick={() => updateUrlParams({ search: '', rating: '' })}
-              className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 text-xs font-bold transition-colors"
+              type="submit"
+              disabled={isLoading}
+              className="px-3.5 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-black dark:hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
             >
-              Reset Filter
+              <Search size={13} />
+              <span>Cari</span>
             </button>
-          )}
+          </form>
         </div>
       </div>
 

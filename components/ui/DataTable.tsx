@@ -173,6 +173,7 @@ export interface DataTableProps<T> {
   onRowClick?: (item: T, index: number) => void;
   className?: string;
   tableClassName?: string;
+  compact?: boolean;
 }
 
 export function DataTable<T>({
@@ -190,7 +191,8 @@ export function DataTable<T>({
   showPagination = true,
   onRowClick,
   className = '',
-  tableClassName = ''
+  tableClassName = '',
+  compact = false
 }: DataTableProps<T>) {
   const [internalPage, setInternalPage] = useState(1);
 
@@ -222,7 +224,7 @@ export function DataTable<T>({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-5 py-3.5 ${getAlignClass(col.align)} ${col.headerClassName || ''}`}
+                  className={`${compact ? 'px-2.5 py-3 xl:px-3.5' : 'px-5 py-3.5'} ${getAlignClass(col.align)} ${col.headerClassName || ''}`}
                 >
                   {col.header}
                 </th>
@@ -276,7 +278,7 @@ export function DataTable<T>({
                     {columns.map((col) => (
                       <td
                         key={col.key}
-                        className={`px-5 py-3.5 ${getAlignClass(col.align)} ${col.className || ''}`}
+                        className={`${compact ? 'px-2.5 py-3 xl:px-3.5' : 'px-5 py-3.5'} ${getAlignClass(col.align)} ${col.className || ''}`}
                       >
                         {col.render
                           ? col.render(item, globalIndex)

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { ShieldAlert, FileText, User, Clock, AlertTriangle, CheckCircle, Info } from 'lucide-react';
+import { ShieldAlert, FileText, User, Clock, AlertTriangle, CheckCircle, Info, RefreshCw } from 'lucide-react';
 import { fetchAuth } from '@/lib/api/auth';
 import { toast } from 'react-hot-toast';
 
@@ -49,19 +49,30 @@ export default function AuditLogsPage() {
   };
 
   return (
-    <div className="space-y-6 font-sans antialiased">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div className="space-y-5 font-sans antialiased">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <FileText className="text-black dark:text-white" size={24} /> Catatan Sistem (Audit Logs)
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">Pantau seluruh aktivitas penting dan error sistem secara real-time.</p>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Catatan Sistem (Audit Logs)
+            </h1>
+            {!isLoading && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                {logs.length} Catatan
+              </span>
+            )}
+          </div>
+          <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">
+            Pantau seluruh aktivitas penting dan error sistem secara real-time.
+          </p>
         </div>
-        <button 
+        <button
           onClick={loadLogs}
-          className="px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 transition-colors shadow-xs cursor-pointer"
+          disabled={isLoading}
+          title="Muat Ulang Data"
+          className="self-start sm:self-auto p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer shadow-2xs"
         >
-          Refresh Data
+          <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
         </button>
       </div>
 
