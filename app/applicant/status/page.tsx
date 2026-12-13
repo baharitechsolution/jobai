@@ -23,14 +23,23 @@ import {
   Play,
   Volume2,
   AlertCircle,
-  Star
+  Star,
+  Trash2,
+  Send
 } from 'lucide-react';
 import { api, parseErrorMessage, getMediaUrl } from '@/lib/api';
 import { CandidateReviewModal } from '@/components/CandidateReviewModal';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { DataTable, ColumnDef, Pagination } from '@/components/ui/DataTable';
+
+const REJECTED_RAW_STATUSES = new Set(['rejected', 'ditolak_sistem', 'ditolak', 'Tidak Lolos']);
+
+const isRejectedApplication = (item: Pick<ApplicationItem, 'status' | 'rawStatus'>): boolean =>
+  item.status === 'Tidak Lolos' || REJECTED_RAW_STATUSES.has(item.rawStatus || '');
 
 interface ApplicationItem {
   id: number | string;
+  jobId?: string;
   jobTitle: string;
   companyName: string;
   logo: string;
@@ -382,6 +391,124 @@ function StatusValidasiContent() {
   const [reviewContextEvent, setReviewContextEvent] = useState('general');
   const [isLoading, setIsLoading] = useState(false);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
+  const [isValidatingVideo, setIsValidatingVideo] = useState(false);
+  const [hasAgreedVideoAi, setHasAgreedVideoAi] = useState(false);
+  const [appToDelete, setAppToDelete] = useState<ApplicationItem | null>(null);
+  const [isDeletingApp, setIsDeletingApp] = useState(false);
+
+  useEffect(() => {
+    setSelectedVideoFile(null);
+    setIsValidatingVideo(false);
+    setHasAgreedVideoAi(false);
+  }, [selectedDetailApp?.id]);
+
+  const handleSelectVideoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith('.mp4')) {
+      toast.error('Hanya format video .mp4 yang diizinkan.');
+      return;
+    }
+
+    if (file.size > 100 * 1024 * 1024) {
+      toast.error('Ukuran video melebihi batas 100 MB. Silakan pilih video dengan ukuran lebih kecil.');
+      return;
+    }
+
+    setIsValidatingVideo(true);
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.onloadedmetadata = () => {
+      window.URL.revokeObjectURL(video.src);
+      if (video.duration > 240) {
+        toast.error('Durasi video maksimal adalah 4 menit. Silakan persingkat video Anda.');
+        setIsValidatingVideo(false);
+        return;
+      }
+      setSelectedVideoFile(file);
+      setIsValidatingVideo(false);
+    };
+    video.onerror = () => {
+      window.URL.revokeObjectURL(video.src);
+      toast.error('Gagal memproses file video.');
+      setIsValidatingVideo(false);
+    };
+    video.src = URL.createObjectURL(file);
+  };
+
+  const handleUploadVideoSubmit = () => {
+    if (!selectedDetailApp || isUploadingVideo || isValidatingVideo) return;
+    if (!selectedVideoFile) {
+      toast.error('Pilih file video .mp4 terlebih dahulu.');
+      return;
+    }
+    if (!hasAgreedVideoAi) {
+      toast.error('Silakan centang persetujuan pemrosesan AI terlebih dahulu.');
+      return;
+    }
+
+    setIsUploadingVideo(true);
+    const formData = new FormData();
+    formData.append('video', selectedVideoFile);
+    formData.append('ai_consent', 'true');
+
+    const uploadPromise = api.post(`/applications/${selectedDetailApp.id}/upload-video`, formData);
+    toast.promise(uploadPromise, {
+      loading: 'Mengunggah video wawancara...',
+      success: (res: any) => res.message || 'Video berhasil diunggah.',
+      error: (err: any) => parseErrorMessage(err) || 'Gagal mengunggah video.'
+    }).then(() => {
+      setTimeout(() => {
+        window.location.href = window.location.pathname + '?showReview=true&context=uploaded_video';
+      }, 1500);
+    }).catch(() => {
+      setIsUploadingVideo(false);
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!appToDelete) return;
+    try {
+      setIsDeletingApp(true);
+      const res = await api.delete(`/applications/${appToDelete.id}`);
+      setApplications((prev) => prev.filter((item) => String(item.id) !== String(appToDelete.id)));
+
+      if (selectedDetailApp && String(selectedDetailApp.id) === String(appToDelete.id)) {
+        setSelectedDetailApp(null);
+      }
+
+      try {
+        if (appToDelete.jobId) {
+          const appliedRaw = localStorage.getItem('appliedJobsList');
+          if (appliedRaw) {
+            const parsed = JSON.parse(appliedRaw);
+            if (Array.isArray(parsed)) {
+              const remainingIds = parsed.filter((id: any) => String(id) !== String(appToDelete.jobId));
+              localStorage.setItem('appliedJobsList', JSON.stringify(remainingIds));
+            }
+          }
+        }
+        const seenRaw = localStorage.getItem('seen_statuses');
+        if (seenRaw) {
+          const seenObj = JSON.parse(seenRaw);
+          if (seenObj && typeof seenObj === 'object') {
+            delete seenObj[String(appToDelete.id)];
+            localStorage.setItem('seen_statuses', JSON.stringify(seenObj));
+          }
+        }
+      } catch { }
+
+      toast.success(res?.message || 'Riwayat lamaran berhasil dihapus.');
+      setAppToDelete(null);
+    } catch (err: any) {
+      toast.error(parseErrorMessage(err) || 'Gagal menghapus riwayat lamaran.');
+    } finally {
+      setIsDeletingApp(false);
+    }
+  };
 
   useEffect(() => {
     if (searchParams.get('showReview') === 'true') {
@@ -525,6 +652,7 @@ function StatusValidasiContent() {
 
             return {
               id: item.id || idx + 1,
+              jobId: item.job?.id ? String(item.job.id) : (item.job_id ? String(item.job_id) : undefined),
               jobTitle: item.job?.judul_posisi || item.judul_posisi || 'Lowongan Pekerjaan',
               companyName: item.job?.perusahaan?.nama_perusahaan || item.nama_perusahaan || 'Perusahaan/UMKM Partner',
               logo: companyLogo,
@@ -691,17 +819,33 @@ function StatusValidasiContent() {
       headerClassName: 'text-center',
       className: 'text-center',
       render: (item) => (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setSelectedDetailApp(item);
-          }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#1A4B9F] hover:bg-[#133878] active:scale-95 text-white font-bold text-xs transition-all cursor-pointer shadow-xs hover:shadow"
-        >
-          <Eye size={14} />
-          <span>Lihat Detail</span>
-        </button>
+        <div className="inline-flex items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedDetailApp(item);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#1A4B9F] hover:bg-[#133878] active:scale-95 text-white font-bold text-xs transition-all cursor-pointer shadow-xs hover:shadow"
+          >
+            <Eye size={14} />
+            <span>Lihat Detail</span>
+          </button>
+          {isRejectedApplication(item) && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setAppToDelete(item);
+              }}
+              title="Hapus riwayat lamaran yang ditolak"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 active:scale-95 font-bold text-xs transition-all cursor-pointer"
+            >
+              <Trash2 size={14} />
+              <span>Hapus</span>
+            </button>
+          )}
+        </div>
       ),
     },
   ], []);
@@ -925,15 +1069,26 @@ function StatusValidasiContent() {
                 </div>
 
                 {/* Card Action Button */}
-                <div className="pt-1 border-t border-slate-100 dark:border-slate-800" onClick={(e) => e.stopPropagation()}>
+                <div className="pt-1 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                   <button
                     type="button"
                     onClick={() => setSelectedDetailApp(item)}
-                    className="w-full py-2 px-3 bg-[#1A4B9F]/10 hover:bg-[#1A4B9F]/20 text-[#1A4B9F] dark:text-blue-400 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95"
+                    className="flex-1 py-2 px-3 bg-[#1A4B9F]/10 hover:bg-[#1A4B9F]/20 text-[#1A4B9F] dark:text-blue-400 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                   >
                     <Eye size={14} />
                     <span>Lihat Detail Riwayat & Linimasa</span>
                   </button>
+                  {isRejectedApplication(item) && (
+                    <button
+                      type="button"
+                      onClick={() => setAppToDelete(item)}
+                      title="Hapus riwayat lamaran yang ditolak"
+                      className="py-2 px-3 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95 shrink-0"
+                    >
+                      <Trash2 size={14} />
+                      <span>Hapus</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -1243,64 +1398,85 @@ function StatusValidasiContent() {
                       </div>
                     ))}
                   </div>
-                  <div className="pt-2">
-                    <div className="flex items-center gap-3">
-                      <label className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer shadow-xs transition-colors ${isUploadingVideo ? 'opacity-50 pointer-events-none' : ''}`}>
+                  <div className="pt-2 space-y-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-emerald-600 text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 font-bold text-xs cursor-pointer shadow-2xs transition-colors ${(isUploadingVideo || isValidatingVideo) ? 'opacity-50 pointer-events-none' : ''}`}>
                         <input
                           type="file"
-                          accept="video/*"
+                          accept="video/mp4,.mp4"
                           className="hidden"
-                          disabled={isUploadingVideo}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              if (file.size > 100 * 1024 * 1024) {
-                                toast.error('Ukuran video melebihi batas 100 MB. Silakan pilih video dengan ukuran lebih kecil.');
-                                e.target.value = '';
-                                return;
-                              }
-                              setIsUploadingVideo(true);
-                              const video = document.createElement('video');
-                              video.preload = 'metadata';
-                              video.onloadedmetadata = () => {
-                                window.URL.revokeObjectURL(video.src);
-                                if (video.duration > 240) {
-                                  toast.error('Durasi video maksimal adalah 4 menit. Silakan persingkat video Anda.');
-                                  e.target.value = '';
-                                  setIsUploadingVideo(false);
-                                  return;
-                                }
-                                const formData = new FormData();
-                                formData.append('video', file);
-                                const uploadPromise = api.post(`/applications/${selectedDetailApp.id}/upload-video`, formData);
-                                toast.promise(uploadPromise, {
-                                  loading: 'Mengunggah video wawancara...',
-                                  success: (res: any) => res.message || 'Video berhasil diunggah.',
-                                  error: (err: any) => parseErrorMessage(err) || 'Gagal mengunggah video.'
-                                }).then(() => {
-                                  setTimeout(() => {
-                                    window.location.href = window.location.pathname + '?showReview=true&context=uploaded_video';
-                                  }, 1500);
-                                }).catch(() => {
-                                  setIsUploadingVideo(false);
-                                });
-                              };
-                              video.onerror = () => {
-                                toast.error('Gagal memproses file video.');
-                                setIsUploadingVideo(false);
-                              };
-                              video.src = URL.createObjectURL(file);
-                            }
-                          }}
+                          disabled={isUploadingVideo || isValidatingVideo}
+                          onChange={handleSelectVideoFile}
                         />
-                        {isUploadingVideo ? (
-                          <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
+                        {isValidatingVideo ? (
+                          <div className="w-3.5 h-3.5 border-2 border-emerald-600/30 border-t-emerald-600 rounded-full animate-spin shrink-0" />
                         ) : (
                           <Video size={14} />
                         )}
-                        <span>{isUploadingVideo ? 'Mengunggah...' : 'Upload Video Wawancara'}</span>
+                        <span>
+                          {isValidatingVideo
+                            ? 'Memeriksa video...'
+                            : selectedVideoFile
+                              ? 'Ganti Video (.mp4)'
+                              : 'Pilih Video (.mp4)'}
+                        </span>
                       </label>
-                      <span className="text-[10px] text-slate-500 font-medium">*Durasi maksimal: 4 menit • Ukuran maksimal: 100 MB (.mp4)</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                        *Format wajib .mp4 • Durasi maksimal: 4 menit • Ukuran maksimal: 100 MB
+                      </span>
+                    </div>
+
+                    {selectedVideoFile && (
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+                          <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                            {selectedVideoFile.name}
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                            ({(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB)
+                          </span>
+                        </div>
+                        {!isUploadingVideo && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedVideoFile(null)}
+                            title="Hapus pilihan video"
+                            className="p-1 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer shrink-0"
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-emerald-200/80 dark:border-emerald-800/70 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={hasAgreedVideoAi}
+                        disabled={isUploadingVideo}
+                        onChange={(e) => setHasAgreedVideoAi(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 text-emerald-600 rounded border-slate-300 dark:border-slate-700 focus:ring-emerald-600 cursor-pointer shrink-0 disabled:opacity-50"
+                      />
+                      <span className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
+                        Saya menyetujui video wawancara saya diunggah serta diproses dan dikomputasi oleh sistem AI untuk keperluan evaluasi rekrutmen di platform JOB-AI.
+                      </span>
+                    </label>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleUploadVideoSubmit}
+                        disabled={!selectedVideoFile || !hasAgreedVideoAi || isUploadingVideo || isValidatingVideo}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isUploadingVideo ? (
+                          <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
+                        ) : (
+                          <Send size={14} />
+                        )}
+                        <span>{isUploadingVideo ? 'Mengunggah...' : 'Upload & Kirim Video'}</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -1309,7 +1485,18 @@ function StatusValidasiContent() {
             </div>
 
             {/* Footer */}
-            <div className="p-4 sm:p-5 border-t border-slate-100 dark:border-slate-800 flex justify-end shrink-0 bg-slate-50/50 dark:bg-slate-800/30">
+            <div className={`p-4 sm:p-5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 shrink-0 bg-slate-50/50 dark:bg-slate-800/30 ${isRejectedApplication(selectedDetailApp) ? 'justify-between' : 'justify-end'}`}>
+              {isRejectedApplication(selectedDetailApp) && (
+                <button
+                  type="button"
+                  disabled={isUploadingVideo || isDeletingApp}
+                  onClick={() => setAppToDelete(selectedDetailApp)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 font-bold text-xs cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Trash2 size={14} />
+                  <span>Hapus Riwayat</span>
+                </button>
+              )}
               <button
                 type="button"
                 disabled={isUploadingVideo}
@@ -1638,6 +1825,39 @@ function StatusValidasiContent() {
         onClose={() => setIsReviewModalOpen(false)}
         contextEvent={reviewContextEvent}
       />
+
+      {/* Delete Rejected Application Confirmation Modal */}
+      <div className="relative z-[1010]">
+        <ConfirmModal
+          isOpen={!!appToDelete}
+          onClose={() => {
+            if (!isDeletingApp) setAppToDelete(null);
+          }}
+          onConfirm={handleConfirmDelete}
+          isLoading={isDeletingApp}
+          variant="danger"
+          title="Hapus Riwayat Lamaran?"
+          description={
+            appToDelete ? (
+              <>
+                Riwayat lamaran untuk posisi{' '}
+                <span className="font-bold text-slate-800 dark:text-slate-200">
+                  {appToDelete.jobTitle}
+                </span>{' '}
+                di{' '}
+                <span className="font-bold text-slate-800 dark:text-slate-200">
+                  {appToDelete.companyName}
+                </span>{' '}
+                akan dihapus permanen. Data CV di profil Anda tetap aman dan tidak terhapus.
+              </>
+            ) : (
+              ''
+            )
+          }
+          confirmLabel="Ya, Hapus Permanen"
+          cancelLabel="Batal"
+        />
+      </div>
 
     </div>
   );
