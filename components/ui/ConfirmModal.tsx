@@ -115,17 +115,17 @@ export function ConfirmModal({
             {title}
           </h3>
 
-          <div className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          <div className="mt-2.5 w-full text-sm leading-relaxed text-slate-600 dark:text-slate-400">
             {description}
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="mt-6 flex flex-col-reverse sm:grid sm:grid-cols-2 gap-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {cancelLabel}
           </button>
@@ -134,7 +134,7 @@ export function ConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
-            className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-60 disabled:cursor-not-allowed ${styles.confirmBtn}`}
+            className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-60 disabled:cursor-not-allowed ${styles.confirmBtn}`}
           >
             {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
             {confirmLabel}
