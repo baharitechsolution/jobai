@@ -13,6 +13,7 @@ import {
   X,
   AlertCircle,
   Eye,
+  EyeOff,
   BadgeCheck,
   CheckCircle2,
   Clock,
@@ -229,6 +230,7 @@ function AdminUsersContent() {
 
   // Modal states
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [showAddPassword, setShowAddPassword] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedUserDetail, setSelectedUserDetail] = useState<any>(null);
@@ -596,8 +598,38 @@ function AdminUsersContent() {
     }
   };
 
+  const extractErrorMessage = (err: any, fallback: string) => {
+    if (!err) return fallback;
+    if (typeof err.detail === 'string') return err.detail;
+    if (Array.isArray(err.detail) && err.detail.length > 0) {
+      return err.detail
+        .map((item: any) => {
+          const msg = item?.msg || item?.message || '';
+          return typeof msg === 'string' ? msg.replace(/^Value error,\s*/i, '') : '';
+        })
+        .filter(Boolean)
+        .join(', ') || fallback;
+    }
+    return err.message || fallback;
+  };
+
   const handleSubmitAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const pwd = formData.password || '';
+    if (
+      pwd.length < 8 ||
+      !/[A-Z]/.test(pwd) ||
+      !/[a-z]/.test(pwd) ||
+      !/\d/.test(pwd) ||
+      !/[@$!%*?&#^_\-]/.test(pwd)
+    ) {
+      toast.error(
+        'Password minimal 8 karakter dan wajib mengandung huruf kapital, huruf kecil, angka, serta simbol (@$!%*?&#^_-)'
+      );
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const res = await fetchAuth('/api/admin/users', {
@@ -613,11 +645,12 @@ function AdminUsersContent() {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || 'Gagal menambahkan user');
+        throw new Error(extractErrorMessage(err, 'Gagal menambahkan user'));
       }
 
       toast.success('Pengguna baru berhasil ditambahkan');
       setIsAddModalOpen(false);
+      setShowAddPassword(false);
       loadUsers();
     } catch (error: any) {
       const errorMsg = error.message === 'Tidak dapat terhubung ke server'
@@ -1230,13 +1263,28 @@ function AdminUsersContent() {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Password Sementara</label>
-                <input 
-                  type="password" required 
-                  value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium" 
-                  placeholder="Minimal 6 karakter"
-                  minLength={6}
-                />
+                <div className="relative">
+                  <input
+                    type={showAddPassword ? 'text' : 'password'}
+                    required
+                    value={formData.password}
+                    onChange={e => setFormData({...formData, password: e.target.value})}
+                    className="w-full px-3 py-2 pr-9 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-400 font-medium"
+                    placeholder="Min. 8 karakter (A-Z, a-z, 0-9, simbol)"
+                    minLength={8}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAddPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    title={showAddPassword ? 'Sembunyikan password' : 'Lihat password'}
+                  >
+                    {showAddPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  Minimal 8 karakter, wajib ada huruf kapital, huruf kecil, angka, dan simbol (<code className="font-mono">@$!%*?&#^_-</code>).
+                </p>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Peran (Role)</label>

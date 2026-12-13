@@ -803,8 +803,8 @@ function CreateJobForm() {
 
             <input
               type="range"
-              min="50"
-              max="95"
+              min="30"
+              max="80"
               step="5"
               value={threshold}
               onChange={(e) => setThreshold(Number(e.target.value))}
