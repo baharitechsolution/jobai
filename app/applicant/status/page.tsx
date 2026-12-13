@@ -15,7 +15,10 @@ import {
   Building2,
   Video,
   FileText,
-  Sparkles,
+  UserCheck,
+  ClipboardCheck,
+  BarChart3,
+  Award,
   Eye,
   X,
   HelpCircle,
@@ -819,7 +822,7 @@ function StatusValidasiContent() {
       headerClassName: 'text-center',
       className: 'text-center',
       render: (item) => (
-        <div className="inline-flex items-center justify-center gap-2">
+        <div className="inline-flex items-center justify-center gap-1.5">
           <button
             type="button"
             onClick={(e) => {
@@ -831,20 +834,22 @@ function StatusValidasiContent() {
             <Eye size={14} />
             <span>Lihat Detail</span>
           </button>
-          {isRejectedApplication(item) && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setAppToDelete(item);
-              }}
-              title="Hapus riwayat lamaran yang ditolak"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 active:scale-95 font-bold text-xs transition-all cursor-pointer"
-            >
-              <Trash2 size={14} />
-              <span>Hapus</span>
-            </button>
-          )}
+          <div className="w-8 h-8 flex items-center justify-center shrink-0">
+            {isRejectedApplication(item) && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAppToDelete(item);
+                }}
+                title="Hapus riwayat lamaran"
+                aria-label="Hapus riwayat lamaran"
+                className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-950/40 active:scale-95 transition-colors cursor-pointer"
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
+          </div>
         </div>
       ),
     },
@@ -875,7 +880,7 @@ function StatusValidasiContent() {
         {isPassed ? (
           <CheckCircle2 size={13} />
         ) : isTahapAkhir ? (
-          <Sparkles size={13} />
+          <Calendar size={13} />
         ) : isFailed ? (
           <XCircle size={13} />
         ) : isActionRequired ? (
@@ -1082,11 +1087,11 @@ function StatusValidasiContent() {
                     <button
                       type="button"
                       onClick={() => setAppToDelete(item)}
-                      title="Hapus riwayat lamaran yang ditolak"
-                      className="py-2 px-3 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-95 shrink-0"
+                      title="Hapus riwayat lamaran"
+                      aria-label="Hapus riwayat lamaran"
+                      className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-950/40 border border-slate-200 dark:border-slate-800 transition-colors cursor-pointer active:scale-95 shrink-0"
                     >
-                      <Trash2 size={14} />
-                      <span>Hapus</span>
+                      <Trash2 size={16} />
                     </button>
                   )}
                 </div>
@@ -1262,7 +1267,7 @@ function StatusValidasiContent() {
                     </>
                   ) : selectedDetailApp.status === 'Tahap Akhir' ? (
                     <>
-                      <Sparkles size={17} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      <Calendar size={17} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
                       <span>Status Seleksi: Tahap Akhir (Wawancara)</span>
                     </>
                   ) : selectedDetailApp.currentStageIndex === 3 && selectedDetailApp.status === 'Dalam Proses' ? (
@@ -1615,7 +1620,7 @@ function StatusValidasiContent() {
 
                   <div className="flex items-start gap-3">
                     <div className="p-1.5 bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 rounded-lg shrink-0">
-                      <Sparkles size={18} />
+                      <ClipboardCheck size={18} />
                     </div>
                     <div>
                       <strong className="block text-slate-800 dark:text-slate-200 mb-0.5">Kesimpulan</strong>
@@ -1655,7 +1660,7 @@ function StatusValidasiContent() {
             <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 p-4 sm:p-5 shrink-0 bg-white dark:bg-slate-900 z-10">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-[#1A4B9F] dark:text-blue-400 text-[11px] font-extrabold border border-blue-200 dark:border-blue-800">
-                  <Sparkles size={13} />
+                  <UserCheck size={13} />
                   <span>Tahap 5 &bull; Human Validation</span>
                 </div>
                 <h3 className="font-black text-xl sm:text-2xl text-slate-900 dark:text-white mt-1 leading-tight">
@@ -1706,7 +1711,7 @@ function StatusValidasiContent() {
 
                 <div className="space-y-2 text-center sm:text-left border-t border-[#DBEAFE] dark:border-slate-700 pt-5">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100 text-[#1A4B9F] dark:bg-blue-900/50 dark:text-blue-300 text-[11px] font-extrabold border border-blue-200 dark:border-blue-800">
-                    <Sparkles size={13} />
+                    <BarChart3 size={13} />
                     <span>Rekomendasi Evaluasi AI</span>
                   </div>
                   <h4 className="text-lg font-bold text-[#1A4B9F] dark:text-blue-400">
@@ -1783,7 +1788,7 @@ function StatusValidasiContent() {
               {/* Poin Keunggulan Utama */}
               <div className="p-5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50 space-y-2 text-xs text-emerald-900 dark:text-emerald-200">
                 <span className="font-extrabold flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
-                  <Sparkles size={15} /> Kelebihan Utama Anda yang Terlihat oleh Sistem:
+                  <Award size={15} /> Kelebihan Utama Anda yang Terlihat oleh Sistem:
                 </span>
                 <ul className="space-y-1.5 pl-5 list-disc text-[11px] leading-relaxed">
                   {(activeHumanModalJob.generalAiDetails?.strengths || []).map((strength, sIdx) => (
