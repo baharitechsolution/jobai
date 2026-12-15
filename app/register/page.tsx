@@ -140,6 +140,12 @@ function CompanyRegistrationInner() {
       })
         .then(res => res.json())
         .then(data => {
+          if (data && data.role && data.role !== 'perusahaan') {
+            toast.error('Anda sedang login dengan akun non-perusahaan. Silakan daftar menggunakan akun Perusahaan/UMKM baru.');
+            setStep(1);
+            setIsFromIncomplete(false);
+            return;
+          }
           if (data && data.profil) {
             const p = data.profil;
             if (p.nama_perusahaan) setCompanyName(p.nama_perusahaan);
@@ -341,6 +347,8 @@ function CompanyRegistrationInner() {
         return;
       }
       localStorage.setItem('access_token', data.access_token);
+      localStorage.setItem('user_role', 'perusahaan');
+      localStorage.setItem('user_email', email.trim());
       setIsLoading(false);
       setStep(3);
     } catch {

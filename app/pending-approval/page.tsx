@@ -80,6 +80,17 @@ export default function PendingApprovalPage() {
 
       if (profileRes && profileRes.ok) {
         const data: UserProfileData = await profileRes.json();
+        const roleLower = (data.role || '').toLowerCase();
+        if (roleLower && roleLower !== 'perusahaan' && roleLower !== 'company') {
+          if (roleLower === 'admin') {
+            router.replace('/admin/dashboard');
+          } else if (roleLower === 'kampus' || roleLower === 'universitas') {
+            router.replace('/campus/dashboard');
+          } else {
+            router.replace('/applicant/dashboard');
+          }
+          return;
+        }
         setProfileData(data);
 
         const p = data.profil;
