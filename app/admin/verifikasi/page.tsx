@@ -56,6 +56,7 @@ interface CompanyVerificationItem {
   is_gmail?: boolean;
   status?: string;
   rejection_reason?: string;
+  created_at?: string;
 }
 
 function AdminVerificationContent() {
@@ -317,11 +318,19 @@ function AdminVerificationContent() {
           <div className="min-w-0">
             <button
               onClick={() => setSelectedCompany(c)}
-              className="font-bold text-slate-800 dark:text-white text-xs hover:text-blue-600 dark:hover:text-blue-400 text-left block truncate max-w-[140px] xl:max-w-[180px]"
-              title={c.nama_perusahaan}
+              className="font-bold text-slate-800 dark:text-white text-xs hover:text-blue-600 dark:hover:text-blue-400 text-left block truncate max-w-[150px] xl:max-w-[185px]"
+              title={c.nama_perusahaan || c.email || '-'}
             >
               {c.nama_perusahaan || '-'}
             </button>
+            {c.email && (
+              <span
+                className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block truncate max-w-[150px] xl:max-w-[185px]"
+                title={c.email}
+              >
+                {c.email}
+              </span>
+            )}
             <div className="flex items-center gap-1 flex-wrap mt-0.5">
               <span
                 className="text-[10px] text-slate-400 dark:text-slate-500 block truncate max-w-[130px] xl:max-w-[170px]"
@@ -441,6 +450,29 @@ function AdminVerificationContent() {
           )}
         </div>
       )
+    },
+    {
+      key: 'created_at',
+      header: 'Tgl Daftar',
+      align: 'left',
+      render: (c) => {
+        if (!c.created_at) {
+          return <span className="text-[11px] text-slate-400">-</span>;
+        }
+        const parsed = new Date(c.created_at);
+        if (Number.isNaN(parsed.getTime())) {
+          return <span className="text-[11px] text-slate-400">-</span>;
+        }
+        return (
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+            {parsed.toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric'
+            })}
+          </span>
+        );
+      }
     },
     {
       key: 'status',
@@ -840,12 +872,27 @@ function AdminVerificationContent() {
                               >
                                 {c.nama_perusahaan || '-'}
                               </h3>
+                              {c.email && (
+                                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block truncate" title={c.email}>
+                                  {c.email}
+                                </span>
+                              )}
                               <span
                                 className="text-[11px] text-slate-400 block truncate"
                                 title={[c.alamat, c.kota, c.provinsi].filter(Boolean).join(', ') || 'Lokasi belum diisi'}
                               >
                                 {[c.alamat, c.kota, c.provinsi].filter(Boolean).join(', ') || 'Lokasi belum diisi'}
                               </span>
+                              {c.created_at && !Number.isNaN(new Date(c.created_at).getTime()) && (
+                                <span className="text-[10px] text-slate-400 block mt-0.5">
+                                  Daftar:{' '}
+                                  {new Date(c.created_at).toLocaleDateString('id-ID', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year: 'numeric'
+                                  })}
+                                </span>
+                              )}
                             </div>
                           </div>
                           {c.status === 'REJECTED' ? (

@@ -584,8 +584,8 @@ function SettingsPageContent() {
                   type="text"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  disabled
-                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                  placeholder="Nama Perusahaan / UMKM"
+                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium"
                 />
               </div>
 
@@ -595,9 +595,8 @@ function SettingsPageContent() {
                   type="text"
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
-                  disabled
                   placeholder="e.g. Teknologi Informasi, Keuangan"
-                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium"
                 />
               </div>
 
@@ -606,8 +605,7 @@ function SettingsPageContent() {
                 <select
                   value={companySize}
                   onChange={(e) => setCompanySize(e.target.value)}
-                  disabled
-                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium cursor-pointer"
                 >
                   <option value="1 - 10 Employees">1 - 10 Karyawan</option>
                   <option value="11 - 50 Employees">11 - 50 Karyawan</option>
@@ -637,9 +635,8 @@ function SettingsPageContent() {
                   type="url"
                   value={website}
                   onChange={(e) => setWebsite(e.target.value)}
-                  disabled
                   placeholder="https://company.com"
-                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium"
                 />
               </div>
 
@@ -682,9 +679,8 @@ function SettingsPageContent() {
                   type="text"
                   value={alamat}
                   onChange={(e) => setAlamat(e.target.value)}
-                  disabled
                   placeholder="Jl. Sudirman No. 123, Gedung Plaza Lantai 5"
-                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium"
                 />
               </div>
 
@@ -726,8 +722,8 @@ function SettingsPageContent() {
                   type="text"
                   value={hrName}
                   onChange={(e) => setHrName(e.target.value)}
-                  disabled
-                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                  placeholder="Nama Lengkap HR / PIC"
+                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium"
                 />
               </div>
 
@@ -737,9 +733,8 @@ function SettingsPageContent() {
                   type="text"
                   value={hrPosition}
                   onChange={(e) => setHrPosition(e.target.value)}
-                  disabled
                   placeholder="e.g. HR Manager / Talent Acquisition"
-                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium"
                 />
               </div>
 
@@ -749,9 +744,8 @@ function SettingsPageContent() {
                   type="text"
                   value={hrWhatsapp}
                   onChange={(e) => setHrWhatsapp(e.target.value.replace(/\D/g, '').slice(0, 15))}
-                  disabled
                   placeholder="08123456789"
-                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full px-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground focus:ring-2 focus:ring-primary/20 outline-none font-medium"
                 />
               </div>
             </div>

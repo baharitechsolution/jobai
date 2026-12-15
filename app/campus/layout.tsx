@@ -259,31 +259,32 @@ export default function KampusLayout({
         const res = data || {};
         const p = res.profil || res.profile || {};
         const u = res.user || {};
-        const email = u.email || (typeof window !== 'undefined' ? localStorage.getItem('user_email') || '' : '') || 'ki.informatika@harkatnegeri.ac.id';
-        const savedName = typeof window !== 'undefined' 
-          ? (localStorage.getItem(`campus_name_${email}`) || localStorage.getItem('campus_name'))
+        const email = u.email || (typeof window !== 'undefined' ? localStorage.getItem('user_email') || '' : '');
+        const savedName = typeof window !== 'undefined' && email
+          ? localStorage.getItem(`campus_name_${email}`)
           : null;
-        const savedLogo = typeof window !== 'undefined'
-          ? (localStorage.getItem(`campus_logo_${email}`) || localStorage.getItem('campus_logo'))
+        const savedLogo = typeof window !== 'undefined' && email
+          ? localStorage.getItem(`campus_logo_${email}`)
           : null;
 
         let rawName = p.nama_kampus || savedName || p.nama_perusahaan || u.name || '';
-        if (!rawName || rawName.toLowerCase().includes('ki informatika') || rawName.toLowerCase().includes('ki.informatika')) {
-          rawName = savedName || 'Universitas Harkat Negeri';
+        if (rawName.toLowerCase().includes('ki informatika') || rawName.toLowerCase().includes('ki.informatika')) {
+          rawName = savedName || '';
         }
 
-        const name = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : 'Universitas Harkat Negeri';
+        const cleanNamaKampus = typeof rawName === 'string' ? rawName.trim() : '';
+        const displayName = cleanNamaKampus || 'Portal Universitas';
         
-        const words = name.split(/\s+/).filter(Boolean);
+        const words = displayName.split(/\s+/).filter(Boolean);
         const initials = words.length >= 2 
           ? (words[0][0] + words[1][0]).toUpperCase() 
-          : name.substring(0, 2).toUpperCase();
+          : displayName.substring(0, 2).toUpperCase();
 
         const logoUrl = sanitizeLogoUrl(p.logo_url) || sanitizeLogoUrl(savedLogo) || '';
 
-        setCampusProfile({ name, email, initials, logoUrl });
+        setCampusProfile({ name: displayName, email, initials, logoUrl });
         setRawProfileData({
-          nama_kampus: name,
+          nama_kampus: cleanNamaKampus,
           email: email,
           alamat: p.alamat || '',
           website_url: p.website_url || p.website || '',

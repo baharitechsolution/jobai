@@ -582,6 +582,30 @@ function AdminUsersContent() {
     setIsEditModalOpen(true);
   };
 
+  const handleOpenSecureDocument = async (docUrl?: string) => {
+    if (!docUrl) return;
+    if (!docUrl.includes('/secure-document/') && !docUrl.startsWith('/api/')) {
+      window.open(getMediaUrl(docUrl), '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const toastId = toast.loading('Membuka & mendekripsi dokumen...');
+    try {
+      const res = await fetchAuth(docUrl, { method: 'GET' });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Gagal membuka dokumen');
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      toast.dismiss(toastId);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (e: any) {
+      toast.error(e?.message || 'Tidak memiliki akses atau dokumen gagal dibuka', { id: toastId });
+    }
+  };
+
   const handleOpenDetail = async (userId: string) => {
     setIsDetailModalOpen(true);
     setIsDetailLoading(true);
@@ -1626,16 +1650,15 @@ function AdminUsersContent() {
                                 />
                               </div>
                             )}
-                            <a
-                              href={getMediaUrl(selectedUserDetail.profile.nib_document_url)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center justify-center gap-1.5"
+                            <button
+                              type="button"
+                              onClick={() => handleOpenSecureDocument(selectedUserDetail.profile.nib_document_url)}
+                              className="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                               <Eye size={13} />
                               <span>Lihat / Buka NIB</span>
                               <ExternalLink size={11} />
-                            </a>
+                            </button>
                           </div>
                         ) : (
                           <div className="py-4 text-center text-slate-400 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-xs">
@@ -1672,16 +1695,15 @@ function AdminUsersContent() {
                                 />
                               </div>
                             )}
-                            <a
-                              href={getMediaUrl(selectedUserDetail.profile.hr_id_card_url)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center justify-center gap-1.5"
+                            <button
+                              type="button"
+                              onClick={() => handleOpenSecureDocument(selectedUserDetail.profile.hr_id_card_url)}
+                              className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                               <Eye size={13} />
                               <span>Lihat / Buka ID Card</span>
                               <ExternalLink size={11} />
-                            </a>
+                            </button>
                           </div>
                         ) : (
                           <div className="py-4 text-center text-slate-400 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-xs">

@@ -61,12 +61,12 @@ export default function CampusProfileModal({
     if (typeof window !== 'undefined') {
       const savedEmail = localStorage.getItem('user_email') || '';
       if (savedEmail) setEmail(savedEmail);
-      const savedName = localStorage.getItem(`campus_name_${savedEmail}`) || localStorage.getItem('campus_name');
+      const savedName = savedEmail ? localStorage.getItem(`campus_name_${savedEmail}`) : '';
       if (savedName) setNamaKampus(savedName);
-      const savedLogo = localStorage.getItem(`campus_logo_${savedEmail}`) || localStorage.getItem('campus_logo');
+      const savedLogo = savedEmail ? localStorage.getItem(`campus_logo_${savedEmail}`) : '';
       if (savedLogo) setLogoUrl(sanitizeLogoUrl(savedLogo));
     }
-    if (initialData.nama_kampus) setNamaKampus(initialData.nama_kampus);
+    if (initialData.nama_kampus !== undefined) setNamaKampus(initialData.nama_kampus);
     if (initialData.email) setEmail(initialData.email);
     if (initialData.alamat) setAlamat(initialData.alamat);
     if (initialData.website_url) setWebsiteUrl(initialData.website_url);
@@ -293,25 +293,32 @@ export default function CampusProfileModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               
-              {/* Nama Resmi Perguruan Tinggi (TERKUNCI / READ-ONLY) */}
+              {/* Nama Resmi Perguruan Tinggi */}
               <div className="sm:col-span-2 space-y-1">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-bold text-foreground">
                     Nama Resmi Perguruan Tinggi <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
-                    <Lock size={12} className="text-emerald-500" /> Terkunci dari registrasi
-                  </span>
+                  {Boolean(initialData.nama_kampus?.trim()) && (
+                    <span className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
+                      <Lock size={12} className="text-emerald-500" /> Terkunci dari registrasi
+                    </span>
+                  )}
                 </div>
                 <div className="relative flex items-center">
                   <Building2 size={16} className="absolute left-3.5 text-muted-foreground" />
                   <input 
                     type="text"
                     value={namaKampus}
-                    readOnly
-                    disabled
-                    placeholder="Universitas Harkat Negeri"
-                    className="w-full pl-10 pr-4 py-2.5 bg-muted/60 border border-border rounded-xl text-xs font-bold text-foreground cursor-not-allowed select-none opacity-90"
+                    onChange={(e) => setNamaKampus(e.target.value)}
+                    readOnly={Boolean(initialData.nama_kampus?.trim())}
+                    disabled={Boolean(initialData.nama_kampus?.trim())}
+                    placeholder="Contoh: Universitas Indonesia / Politeknik Harapan Bersama"
+                    className={`w-full pl-10 pr-4 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground ${
+                      initialData.nama_kampus?.trim()
+                        ? 'bg-muted/60 cursor-not-allowed select-none opacity-90'
+                        : 'bg-background focus:ring-2 focus:ring-primary/20 outline-none'
+                    }`}
                     required
                   />
                 </div>
