@@ -28,7 +28,8 @@ import {
   AlertCircle,
   Star,
   Trash2,
-  Send
+  Send,
+  Upload
 } from 'lucide-react';
 import { api, parseErrorMessage, getMediaUrl } from '@/lib/api';
 import { CandidateReviewModal } from '@/components/CandidateReviewModal';
@@ -1115,10 +1116,10 @@ function StatusValidasiContent() {
 
       {/* MODAL DETAIL RIWAYAT LAMARAN (SIMPLE & CLEAN) */}
       {selectedDetailApp && (
-        <div className="fixed inset-0 z-[999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 rounded-[24px] max-w-2xl w-full flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 relative max-h-[85vh] overflow-hidden">
+        <div className="fixed inset-0 z-[999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 animate-fadeIn">
+          <div className="bg-white dark:bg-slate-900 rounded-[24px] max-w-3xl w-full flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 relative max-h-[92vh] overflow-hidden">
             {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 p-4 sm:p-5 shrink-0 bg-white dark:bg-slate-900 z-10">
+            <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 px-4 py-3 sm:px-5 sm:py-3.5 shrink-0 bg-white dark:bg-slate-900 z-10">
               <div className="flex items-center gap-3 min-w-0">
                 {selectedDetailApp.logo ? (
                   <img
@@ -1162,10 +1163,10 @@ function StatusValidasiContent() {
             </div>
 
             {/* Scrollable Body */}
-            <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 bg-white dark:bg-slate-900">
+            <div className="p-3.5 sm:px-5 sm:py-3.5 space-y-2.5 overflow-y-auto flex-1 bg-white dark:bg-slate-900">
               {/* Clean Linear Stepper Timeline */}
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/70 dark:border-slate-800">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-3">
+              <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/70 dark:border-slate-800">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2">
                   Linimasa Seleksi
                 </span>
                 <div className="grid grid-cols-5 gap-1 text-center relative">
@@ -1177,9 +1178,9 @@ function StatusValidasiContent() {
                     const shortNames = ['Berkas CV', 'Screening AI', 'Wawancara', 'Analisis Video', 'Keputusan'];
 
                     return (
-                      <div key={stage.number} className="flex flex-col items-center gap-1.5 relative z-10">
+                      <div key={stage.number} className="flex flex-col items-center gap-1 relative z-10">
                         <div
-                          className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all shadow-2xs ${isFailed
+                          className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs transition-all shadow-2xs ${isFailed
                             ? 'bg-rose-500 text-white ring-4 ring-rose-100 dark:ring-rose-950/50'
                             : isPassed
                               ? 'bg-emerald-500 text-white'
@@ -1243,7 +1244,7 @@ function StatusValidasiContent() {
 
               {/* Status Alert Banner */}
               <div
-                className={`p-4 rounded-2xl border text-xs sm:text-sm space-y-2 ${selectedDetailApp.status === 'Tidak Lolos' || selectedDetailApp.status === 'Lowongan Telah Ditutup'
+                className={`px-3.5 py-2.5 rounded-2xl border text-xs space-y-1 ${selectedDetailApp.status === 'Tidak Lolos' || selectedDetailApp.status === 'Lowongan Telah Ditutup'
                   ? 'bg-rose-50/80 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/50 text-rose-900 dark:text-rose-200'
                   : selectedDetailApp.status === 'Lolos'
                     ? 'bg-emerald-50/80 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/50 text-emerald-900 dark:text-emerald-200'
@@ -1299,7 +1300,7 @@ function StatusValidasiContent() {
 
               {/* Skor AI Ringkas & Tombol Lihat Detail AI */}
               {(selectedDetailApp.cvScore > 0 || selectedDetailApp.videoScore > 0) && (
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+                <div className="px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-4 text-xs">
                     <div>
                       <span className="text-[10px] text-slate-400 font-bold uppercase block">Skor CV</span>
@@ -1384,7 +1385,7 @@ function StatusValidasiContent() {
 
               {/* Khusus Tahap 3: Upload Video & Pertanyaan */}
               {selectedDetailApp.currentStageIndex === 3 && selectedDetailApp.status === 'Dalam Proses' && (
-                <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 space-y-3">
+                <div className="p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
                       <HelpCircle size={15} /> Pertanyaan Wawancara Video
@@ -1393,7 +1394,7 @@ function StatusValidasiContent() {
                       {(selectedDetailApp.videoQuestions || DEFAULT_INTERVIEW_QUESTIONS).length} Pertanyaan
                     </span>
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-1">
                     {(selectedDetailApp.videoQuestions || DEFAULT_INTERVIEW_QUESTIONS).map((q, idx) => (
                       <div key={idx} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
                         <span className="w-4 h-4 rounded-full bg-emerald-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
@@ -1403,9 +1404,9 @@ function StatusValidasiContent() {
                       </div>
                     ))}
                   </div>
-                  <div className="pt-2 space-y-3">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <label className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-emerald-600 text-emerald-700 dark:text-emerald-300 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 font-bold text-xs cursor-pointer shadow-2xs transition-colors ${(isUploadingVideo || isValidatingVideo) ? 'opacity-50 pointer-events-none' : ''}`}>
+                  <div className="pt-1.5 space-y-2">
+                    {!selectedVideoFile ? (
+                      <label className={`group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-dashed border-emerald-300 dark:border-emerald-700/80 hover:border-emerald-500 dark:hover:border-emerald-500 bg-white dark:bg-slate-900 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 cursor-pointer transition-all ${(isUploadingVideo || isValidatingVideo) ? 'opacity-60 pointer-events-none' : ''}`}>
                         <input
                           type="file"
                           accept="video/mp4,.mp4"
@@ -1413,74 +1414,94 @@ function StatusValidasiContent() {
                           disabled={isUploadingVideo || isValidatingVideo}
                           onChange={handleSelectVideoFile}
                         />
-                        {isValidatingVideo ? (
-                          <div className="w-3.5 h-3.5 border-2 border-emerald-600/30 border-t-emerald-600 rounded-full animate-spin shrink-0" />
-                        ) : (
-                          <Video size={14} />
-                        )}
-                        <span>
-                          {isValidatingVideo
-                            ? 'Memeriksa video...'
-                            : selectedVideoFile
-                              ? 'Ganti Video (.mp4)'
-                              : 'Pilih Video (.mp4)'}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            {isValidatingVideo ? (
+                              <div className="w-4 h-4 border-2 border-emerald-600/30 border-t-emerald-600 rounded-full animate-spin" />
+                            ) : (
+                              <Upload size={15} />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                              {isValidatingVideo ? 'Memeriksa berkas video...' : 'Unggah Video Wawancara'}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                              Format MP4 • Maks. durasi 4 menit • Maks. 100 MB
+                            </p>
+                          </div>
+                        </div>
+                        <span className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-emerald-600 group-hover:text-white text-slate-700 dark:text-slate-200 font-bold text-[11px] transition-colors shrink-0">
+                          Telusuri File
                         </span>
                       </label>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                        *Format wajib .mp4 • Durasi maksimal: 4 menit • Ukuran maksimal: 100 MB
-                      </span>
-                    </div>
-
-                    {selectedVideoFile && (
-                      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80 text-xs">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
-                          <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
-                            {selectedVideoFile.name}
-                          </span>
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
-                            ({(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB)
-                          </span>
+                    ) : (
+                      <div className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800/80 shadow-2xs">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            <CheckCircle2 size={16} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                              {selectedVideoFile.name}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {(selectedVideoFile.size / (1024 * 1024)).toFixed(1)} MB • Siap diunggah
+                            </p>
+                          </div>
                         </div>
                         {!isUploadingVideo && (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedVideoFile(null)}
-                            title="Hapus pilihan video"
-                            className="p-1 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer shrink-0"
-                          >
-                            <X size={14} />
-                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <label className={`px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-[11px] cursor-pointer transition-colors ${isValidatingVideo ? 'opacity-50 pointer-events-none' : ''}`}>
+                              <input
+                                type="file"
+                                accept="video/mp4,.mp4"
+                                className="hidden"
+                                disabled={isUploadingVideo || isValidatingVideo}
+                                onChange={handleSelectVideoFile}
+                              />
+                              <span>{isValidatingVideo ? 'Memeriksa...' : 'Ganti File'}</span>
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedVideoFile(null)}
+                              title="Hapus pilihan video"
+                              aria-label="Hapus pilihan video"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
                         )}
                       </div>
                     )}
 
-                    <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-emerald-200/80 dark:border-emerald-800/70 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={hasAgreedVideoAi}
-                        disabled={isUploadingVideo}
-                        onChange={(e) => setHasAgreedVideoAi(e.target.checked)}
-                        className="mt-0.5 w-4 h-4 text-emerald-600 rounded border-slate-300 dark:border-slate-700 focus:ring-emerald-600 cursor-pointer shrink-0 disabled:opacity-50"
-                      />
-                      <span className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
-                        Saya menyetujui video wawancara saya diunggah serta diproses dan dikomputasi oleh sistem AI untuk keperluan evaluasi rekrutmen di platform JOB-AI.
-                      </span>
-                    </label>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                      <label className="flex-1 flex items-start gap-2 px-3 py-2 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-emerald-200/80 dark:border-emerald-800/70 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={hasAgreedVideoAi}
+                          disabled={isUploadingVideo}
+                          onChange={(e) => setHasAgreedVideoAi(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 text-emerald-600 rounded border-slate-300 dark:border-slate-700 focus:ring-emerald-600 cursor-pointer shrink-0 disabled:opacity-50"
+                        />
+                        <span className="text-[11px] text-slate-700 dark:text-slate-300 leading-snug font-medium">
+                          Saya menyetujui video wawancara saya diunggah serta diproses dan dikomputasi oleh sistem AI untuk keperluan evaluasi rekrutmen di platform JOB-AI.
+                        </span>
+                      </label>
 
-                    <div className="flex justify-end">
                       <button
                         type="button"
                         onClick={handleUploadVideoSubmit}
                         disabled={!selectedVideoFile || !hasAgreedVideoAi || isUploadingVideo || isValidatingVideo}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isUploadingVideo ? (
                           <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
                         ) : (
                           <Send size={14} />
                         )}
-                        <span>{isUploadingVideo ? 'Mengunggah...' : 'Upload & Kirim Video'}</span>
+                        <span>{isUploadingVideo ? 'Mengunggah...' : 'Kirim Video'}</span>
                       </button>
                     </div>
                   </div>
@@ -1490,7 +1511,7 @@ function StatusValidasiContent() {
             </div>
 
             {/* Footer */}
-            <div className={`p-4 sm:p-5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 shrink-0 bg-slate-50/50 dark:bg-slate-800/30 ${isRejectedApplication(selectedDetailApp) ? 'justify-between' : 'justify-end'}`}>
+            <div className={`px-4 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 shrink-0 bg-slate-50/50 dark:bg-slate-800/30 ${isRejectedApplication(selectedDetailApp) ? 'justify-between' : 'justify-end'}`}>
               {isRejectedApplication(selectedDetailApp) && (
                 <button
                   type="button"
@@ -1844,22 +1865,27 @@ function StatusValidasiContent() {
           title="Hapus Riwayat Lamaran?"
           description={
             appToDelete ? (
-              <>
-                Riwayat lamaran untuk posisi{' '}
-                <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {appToDelete.jobTitle}
-                </span>{' '}
-                di{' '}
-                <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {appToDelete.companyName}
-                </span>{' '}
-                akan dihapus permanen. Data CV di profil Anda tetap aman dan tidak terhapus.
-              </>
+              <div className="space-y-3 w-full">
+                <p className="text-slate-600 dark:text-slate-400">
+                  Riwayat lamaran berikut akan dihapus secara permanen:
+                </p>
+                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 px-4 py-3 text-center">
+                  <p className="font-bold text-slate-900 dark:text-white text-sm leading-snug">
+                    {appToDelete.jobTitle}
+                  </p>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                    {appToDelete.companyName}
+                  </p>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Data CV di profil Anda tetap aman dan tidak terhapus.
+                </p>
+              </div>
             ) : (
               ''
             )
           }
-          confirmLabel="Ya, Hapus Permanen"
+          confirmLabel="Ya, Hapus"
           cancelLabel="Batal"
         />
       </div>
