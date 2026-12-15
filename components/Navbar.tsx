@@ -90,6 +90,23 @@ export default function Navbar({ activePage }: NavbarProps) {
       const savedName = typeof window !== 'undefined' ? localStorage.getItem('user_name') : null;
 
       if (token) {
+        // Sembunyikan sesi Admin dari navbar halaman publik agar tidak terekspos di halaman depan
+        if (role === 'admin' || role === 'superadmin') {
+          setAvatarError(false);
+          setAuthState({
+            isLoggedIn: false,
+            role: null,
+            targetUrl: '/applicant/dashboard',
+            dashboardLabel: 'Buka Dashboard Pelamar',
+            displayName: 'Pelamar',
+            accountBadge: 'Pencari Kerja',
+            userInitial: 'A',
+            email: '',
+            avatarUrl: '',
+          });
+          return;
+        }
+
         let url = '/applicant/dashboard';
         let badge = 'Pencari Kerja';
         let defaultName = 'Pelamar';
@@ -105,11 +122,6 @@ export default function Navbar({ activePage }: NavbarProps) {
           badge = 'Perguruan Tinggi';
           defaultName = 'Universitas';
           dashboardLabel = 'Buka Dashboard Universitas';
-        } else if (role === 'admin' || role === 'superadmin') {
-          url = '/admin/dashboard';
-          badge = 'Administrator';
-          defaultName = 'Admin';
-          dashboardLabel = 'Buka Dashboard Admin';
         }
 
         const rawName = savedName || (savedEmail ? savedEmail.split('@')[0] : null);
