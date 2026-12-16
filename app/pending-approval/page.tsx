@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 import { getApiUrl, getMediaUrl } from '@/lib/api';
+import { fetchAuth } from '@/lib/api/auth';
 import Footer from '@/components/Footer';
 import {
   Clock,
@@ -115,6 +116,30 @@ export default function PendingApprovalPage() {
   const handleLogout = () => {
     localStorage.clear();
     window.location.href = '/login';
+  };
+
+  const handleOpenSecureDocument = async (docUrl?: string) => {
+    if (!docUrl) return;
+    if (!docUrl.includes('/secure-document/') && !docUrl.startsWith('/api/')) {
+      window.open(getMediaUrl(docUrl), '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const toastId = toast.loading('Membuka & mendekripsi dokumen...');
+    try {
+      const res = await fetchAuth(docUrl, { method: 'GET' });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Gagal membuka dokumen');
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      toast.dismiss(toastId);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (e: any) {
+      toast.error(e?.message || 'Tidak memiliki akses atau dokumen gagal dibuka', { id: toastId });
+    }
   };
 
   const isApproved = Boolean(profileData?.profil?.is_verified);
@@ -432,14 +457,13 @@ ${profileData?.profil?.hr_name || companyName}`;
                       </div>
 
                       {profileData?.profil?.nib_document_url ? (
-                        <a
-                          href={getMediaUrl(profileData.profil.nib_document_url)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="shrink-0 text-xs font-semibold text-[#1A4B9F] dark:text-blue-400 hover:text-[#133878] dark:hover:text-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/50 px-3 py-1.5 rounded-xl inline-flex items-center gap-1 transition-colors border border-blue-200 dark:border-blue-900/50"
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSecureDocument(profileData.profil?.nib_document_url)}
+                          className="shrink-0 text-xs font-semibold text-[#1A4B9F] dark:text-blue-400 hover:text-[#133878] dark:hover:text-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/50 px-3 py-1.5 rounded-xl inline-flex items-center gap-1 transition-colors border border-blue-200 dark:border-blue-900/50 cursor-pointer"
                         >
                           Lihat Berkas <ExternalLink size={12} />
-                        </a>
+                        </button>
                       ) : (
                         <span className="text-[10px] font-bold text-red-500 bg-red-50 dark:bg-red-950/50 px-2 py-1 rounded">
                           Kosong
@@ -466,14 +490,13 @@ ${profileData?.profil?.hr_name || companyName}`;
                       </div>
 
                       {profileData?.profil?.hr_id_card_url ? (
-                        <a
-                          href={getMediaUrl(profileData.profil.hr_id_card_url)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="shrink-0 text-xs font-semibold text-[#1A4B9F] dark:text-blue-400 hover:text-[#133878] dark:hover:text-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/50 px-3 py-1.5 rounded-xl inline-flex items-center gap-1 transition-colors border border-blue-200 dark:border-blue-900/50"
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSecureDocument(profileData.profil?.hr_id_card_url)}
+                          className="shrink-0 text-xs font-semibold text-[#1A4B9F] dark:text-blue-400 hover:text-[#133878] dark:hover:text-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/50 px-3 py-1.5 rounded-xl inline-flex items-center gap-1 transition-colors border border-blue-200 dark:border-blue-900/50 cursor-pointer"
                         >
                           Lihat Berkas <ExternalLink size={12} />
-                        </a>
+                        </button>
                       ) : (
                         <span className="text-[10px] font-bold text-red-500 bg-red-50 dark:bg-red-950/50 px-2 py-1 rounded">
                           Kosong
