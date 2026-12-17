@@ -475,19 +475,28 @@ function KampusMahasiswaContent() {
             const parseEduPeriod = (periodRaw?: string, fallbackBatch?: string) => {
               const raw = String(periodRaw || '').trim();
               const currentYear = new Date().getFullYear();
-              const parts = raw.split(/\s*[-–—]\s*/);
-              const startMatch = (parts[0] || '').match(/\d{4}/);
-              const startYear = startMatch ? startMatch[0] : (fallbackBatch || '-');
-              const endPart = (parts[1] || '').trim().toLowerCase();
-              const isOngoingWord = !endPart || /sekarang|present|current|aktif|now|ongoing/i.test(endPart);
-              const endMatch = endPart.match(/\d{4}/);
-              const endYearNum = endMatch ? parseInt(endMatch[0], 10) : null;
+              const hasExplicitOngoing = /sekarang|present|current|aktif|now|ongoing/i.test(raw);
+              const yearMatches = raw.match(/\b(?:19|20)\d{2}\b/g) || [];
+              const startYear = yearMatches[0] || fallbackBatch || '-';
+              const startYearNum = /^\d{4}$/.test(startYear) ? parseInt(startYear, 10) : null;
+              const endYearNum = yearMatches.length >= 2 ? parseInt(yearMatches[yearMatches.length - 1], 10) : null;
 
-              if (!isOngoingWord && endYearNum && endYearNum <= currentYear) {
+              if (!hasExplicitOngoing && endYearNum && endYearNum <= currentYear) {
                 return {
                   studentType: 'alumni' as const,
                   batch: startYear,
                   graduationYear: String(endYearNum),
+                };
+              }
+              // Jika tidak ada kata "Sekarang/Aktif" dan hanya 1 tahun lama (> 5 tahun lalu), atau angkatan > 7 tahun lalu
+              if (
+                startYearNum &&
+                ((!hasExplicitOngoing && currentYear - startYearNum > 5) || currentYear - startYearNum > 7)
+              ) {
+                return {
+                  studentType: 'alumni' as const,
+                  batch: startYear,
+                  graduationYear: endYearNum ? String(endYearNum) : String(Math.min(currentYear, startYearNum + 4)),
                 };
               }
               return {
