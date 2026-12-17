@@ -96,13 +96,13 @@ export default function CampusRegisterPage() {
       return;
     }
 
-    // MANDATORY CAMPUS EMAIL VALIDATION
-    if (!isCampusEmail(cleanEmail)) {
-      setError(
-        'Pendaftaran akun universitas wajib menggunakan email resmi institusi universitas (contoh domain: .ac.id atau .edu). Email publik seperti @gmail.com atau @yahoo.com tidak dapat dipergunakan.'
-      );
-      return;
-    }
+    // Sementara dinonaktifkan agar bisa testing registrasi universitas menggunakan email pribadi
+    // if (!isCampusEmail(cleanEmail)) {
+    //   setError(
+    //     'Pendaftaran akun universitas wajib menggunakan email resmi institusi universitas (contoh domain: .ac.id atau .edu). Email publik seperti @gmail.com atau @yahoo.com tidak dapat dipergunakan.'
+    //   );
+    //   return;
+    // }
 
     if (!isValidPassword) {
       setError('Password belum memenuhi semua persyaratan keamanan di bawah.');
@@ -320,7 +320,7 @@ export default function CampusRegisterPage() {
                   </p>
                 )}
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                  Gunakan email resmi domain universitas/institusi Anda (.ac.id / .edu). Email pribadi (Gmail, Yahoo) tidak diperbolehkan.
+                  Gunakan email resmi universitas (.ac.id / .edu) — sementara email pribadi (Gmail, dll.) diperbolehkan untuk keperluan testing.
                 </p>
               </div>
 

@@ -143,12 +143,12 @@ export default function KampusSettingsPage() {
       .then(data => {
         const p = data.profil || {};
         let cName = p.nama_kampus || savedName || p.nama_perusahaan || data.user?.name || '';
-        if (!cName || cName.toLowerCase().includes('ki informatika') || cName.toLowerCase().includes('ki.informatika')) {
-          cName = savedName || 'Universitas Harkat Negeri';
+        if (cName.toLowerCase().includes('ki informatika') || cName.toLowerCase().includes('ki.informatika')) {
+          cName = savedName || '';
         }
         setUnivName(cName);
         setAccreditation(p.akreditasi || savedAcc || 'Unggul (A)');
-        setWebsite(p.website || p.website_url || savedWeb || `https://career.${savedEmail.split('@')[1] || 'harkatnegeri.ac.id'}`);
+        setWebsite(p.website || p.website_url || savedWeb || '');
         setAddress(p.alamat || savedAddr || '');
         setUnivDesc(p.deskripsi || savedLocalData.deskripsi || '');
         setLogoUrl(sanitizeLogoUrl(p.logo_url) || sanitizeLogoUrl(savedLogo) || '');
@@ -157,9 +157,9 @@ export default function KampusSettingsPage() {
         setNoTeleponPic(p.no_telepon_pic || p.phone_pic || savedPicPhone || '');
       })
       .catch(() => {
-        setUnivName(savedName || 'Universitas Harkat Negeri');
+        setUnivName(savedName || '');
         setAccreditation(savedAcc || 'Unggul (A)');
-        setWebsite(savedWeb || `https://career.${savedEmail.split('@')[1] || 'harkatnegeri.ac.id'}`);
+        setWebsite(savedWeb || '');
         setAddress(savedAddr || '');
         setUnivDesc(savedLocalData.deskripsi || '');
         setLogoUrl(sanitizeLogoUrl(savedLogo) || '');
@@ -273,151 +273,142 @@ export default function KampusSettingsPage() {
 
       <form onSubmit={handleSave} className="space-y-6">
         
-        {/* ==================== TAB 1: CAMPUS PROFILE (READ-ONLY / LOCKED) ==================== */}
+        {/* ==================== TAB 1: CAMPUS PROFILE ==================== */}
         {activeTab === 'profile' && (
-          <div className="bg-card p-6 sm:p-8 rounded-xl border border-border shadow-sm space-y-6 animate-in fade-in duration-200">
+          <div className="bg-card p-5 sm:p-7 rounded-2xl border border-border shadow-sm space-y-6 animate-in fade-in duration-200">
             
-            {/* Header Lock Badge */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-muted/40 p-4 rounded-2xl border border-border">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-[#1A4B9F] text-white font-bold text-2xl flex items-center justify-center border border-border shadow-sm shrink-0 overflow-hidden relative">
+            {/* Single Clean Profile & Logo Card */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-muted/30 p-4 rounded-2xl border border-border">
+              <div className="flex items-center gap-4 min-w-0">
+                <div
+                  className={`w-16 h-16 rounded-2xl flex items-center justify-center border border-border shrink-0 overflow-hidden ${
+                    logoUrl && !imageError
+                      ? 'bg-transparent'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
                   {logoUrl && !imageError ? (
-                    <img src={logoUrl} alt={univName} className="w-full h-full object-cover" onError={() => setImageError(true)} />
+                    <img src={logoUrl} alt={univName || 'Logo Kampus'} className="w-full h-full object-contain p-1" onError={() => setImageError(true)} />
                   ) : (
-                    <span className="font-black text-xl text-white select-none">{univInitials || 'HN'}</span>
+                    <span className="font-black text-lg select-none">{univInitials || 'UN'}</span>
                   )}
                 </div>
-                <div>
-                  <h3 className="font-bold text-base text-foreground">{univName}</h3>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-base text-foreground truncate">
+                    {univName || 'Profil Perguruan Tinggi'}
+                  </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Data profil perguruan tinggi di bawah ini telah dilengkapi dan diverifikasi.
+                    Format PNG, JPG, WEBP. Maks 5MB.
                   </p>
                 </div>
               </div>
 
-              <div className="px-3.5 py-1.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-extrabold text-[11px] rounded-full flex items-center gap-2 shrink-0">
-                <CheckCircle2 size={15} />
-                <span>Profil Terverifikasi & Terkunci</span>
-              </div>
+              <label className="px-4 py-2 bg-[#1A4B9F] hover:bg-[#153D82] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer shrink-0">
+                <Upload size={14} />
+                <span>{isUploadingLogo ? 'Mengunggah...' : 'Ganti Logo'}</span>
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  className="hidden" 
+                  disabled={isUploadingLogo}
+                  onChange={handleLogoUpload} 
+                />
+              </label>
             </div>
 
             {/* Section 1: Informasi Institusi Perguruan Tinggi */}
-            <div className="space-y-4 pt-2 border-t border-border">
-              <h4 className="font-bold text-xs text-foreground uppercase tracking-wider flex items-center gap-2">
-                1. Informasi Institusi Perguruan Tinggi
+            <div className="space-y-4">
+              <h4 className="font-bold text-xs text-foreground uppercase tracking-wider border-b border-border pb-2">
+                1. Informasi Institusi
               </h4>
-
-              {/* Logo Foto Profile Kampus */}
-              <div className="p-4 bg-muted/40 border border-border rounded-2xl flex items-center justify-between gap-4 flex-wrap">
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-[#1A4B9F] text-white font-bold text-xl flex items-center justify-center border border-border shadow-sm shrink-0 overflow-hidden relative">
-                    {logoUrl && !imageError ? (
-                      <img src={logoUrl} alt="Logo Perguruan Tinggi" className="w-full h-full object-cover" onError={() => setImageError(true)} />
-                    ) : (
-                      <span className="font-black text-lg text-white select-none">{univInitials || 'HN'}</span>
-                    )}
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-foreground">Logo / Foto Profil Perguruan Tinggi</label>
-                    <p className="text-xs text-muted-foreground mt-0.5 font-medium">Format PNG, JPG, WEBP. Maks 10MB.</p>
-                  </div>
-                </div>
-
-                <label className="px-4 py-2 bg-[#1A4B9F] hover:bg-[#153D82] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer border border-[#1A4B9F]">
-                  <Upload size={15} />
-                  <span>{isUploadingLogo ? 'Mengunggah...' : 'Unggah / Ganti Logo'}</span>
-                  <input 
-                    type="file" 
-                    accept="image/*" 
-                    className="hidden" 
-                    disabled={isUploadingLogo}
-                    onChange={handleLogoUpload} 
-                  />
-                </label>
-              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-bold text-foreground mb-1">Nama Resmi Perguruan Tinggi</label>
+                  <label className="block text-xs font-bold text-foreground mb-1.5">Nama Resmi Perguruan Tinggi</label>
                   <input 
                     type="text"
                     value={univName}
-                    readOnly
-                    disabled
-                    className="w-full px-4 py-2.5 bg-muted/60 border border-border rounded-xl text-xs font-bold text-foreground cursor-not-allowed select-none"
+                    onChange={(e) => setUnivName(e.target.value)}
+                    placeholder="Contoh: Universitas Indonesia"
+                    className="w-full px-3.5 py-2.5 bg-muted/30 border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:border-[#1A4B9F]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1">Website Resmi Universitas</label>
+                  <label className="block text-xs font-bold text-foreground mb-1.5">Website Resmi Universitas</label>
                   <input 
                     type="url"
                     value={website}
-                    readOnly
-                    disabled
-                    className="w-full px-4 py-2.5 bg-muted/60 border border-border rounded-xl text-xs font-bold text-foreground cursor-not-allowed select-none"
+                    onChange={(e) => setWebsite(e.target.value)}
+                    placeholder="https://kampus.ac.id"
+                    className="w-full px-3.5 py-2.5 bg-muted/30 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-[#1A4B9F]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1">Akreditasi Universitas</label>
-                  <input 
-                    type="text"
+                  <label className="block text-xs font-bold text-foreground mb-1.5">Akreditasi Universitas</label>
+                  <select
                     value={accreditation}
-                    readOnly
-                    disabled
-                    className="w-full px-4 py-2.5 bg-muted/60 border border-border rounded-xl text-xs font-bold text-foreground cursor-not-allowed select-none"
-                  />
+                    onChange={(e) => setAccreditation(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-muted/30 border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:border-[#1A4B9F] cursor-pointer"
+                  >
+                    <option value="Unggul (A)">Unggul / Akreditasi A</option>
+                    <option value="Baik Sekali (B)">Baik Sekali / Akreditasi B</option>
+                    <option value="Baik (C)">Baik / Akreditasi C</option>
+                    <option value="Internasional">Terakreditasi Internasional</option>
+                  </select>
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-bold text-foreground mb-1">Alamat Utama Universitas</label>
-                  <textarea 
-                    rows={2}
+                  <label className="block text-xs font-bold text-foreground mb-1.5">Alamat Utama Universitas</label>
+                  <input
+                    type="text"
                     value={address}
-                    readOnly
-                    disabled
-                    className="w-full px-4 py-2.5 bg-muted/60 border border-border rounded-xl text-xs font-medium text-foreground cursor-not-allowed select-none resize-none"
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Jl. Raya Kampus No. 1, Kota..."
+                    className="w-full px-3.5 py-2.5 bg-muted/30 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-[#1A4B9F]"
                   />
                 </div>
               </div>
             </div>
 
             {/* Section 2: PIC Contact Info */}
-            <div className="space-y-4 pt-2 border-t border-border">
-              <h4 className="font-bold text-xs text-foreground uppercase tracking-wider flex items-center gap-2">
-                2. Kontak Penanggung Jawab (PIC) Career Center
+            <div className="space-y-4">
+              <h4 className="font-bold text-xs text-foreground uppercase tracking-wider border-b border-border pb-2">
+                2. Kontak Penanggung Jawab (PIC)
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1">Nama Lengkap PIC</label>
+                  <label className="block text-xs font-bold text-foreground mb-1.5">Nama Lengkap PIC</label>
                   <input 
                     type="text"
                     value={namaPic}
-                    readOnly
-                    disabled
-                    className="w-full px-4 py-2.5 bg-muted/60 border border-border rounded-xl text-xs font-bold text-foreground cursor-not-allowed select-none"
+                    onChange={(e) => setNamaPic(e.target.value)}
+                    placeholder="Contoh: Hendra Wijaya"
+                    className="w-full px-3.5 py-2.5 bg-muted/30 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-[#1A4B9F]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1">Jabatan PIC</label>
+                  <label className="block text-xs font-bold text-foreground mb-1.5">Jabatan PIC</label>
                   <input 
                     type="text"
                     value={jabatanPic}
-                    readOnly
-                    disabled
-                    className="w-full px-4 py-2.5 bg-muted/60 border border-border rounded-xl text-xs font-bold text-foreground cursor-not-allowed select-none"
+                    onChange={(e) => setJabatanPic(e.target.value)}
+                    placeholder="Contoh: Kepala Career Center"
+                    className="w-full px-3.5 py-2.5 bg-muted/30 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:border-[#1A4B9F]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-foreground mb-1">No. Telepon / WhatsApp PIC</label>
+                  <label className="block text-xs font-bold text-foreground mb-1.5">No. Telepon / WhatsApp PIC</label>
                   <input 
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={13}
                     value={noTeleponPic}
-                    readOnly
-                    disabled
-                    className="w-full px-4 py-2.5 bg-muted/60 border border-border rounded-xl text-xs font-bold text-foreground cursor-not-allowed select-none"
+                    onChange={(e) => setNoTeleponPic(e.target.value.replace(/\D/g, '').slice(0, 13))}
+                    placeholder="081234567890"
+                    className="w-full px-3.5 py-2.5 bg-muted/30 border border-border rounded-xl text-xs font-medium text-foreground font-mono focus:outline-none focus:border-[#1A4B9F]"
                   />
                 </div>
               </div>
@@ -467,18 +458,16 @@ export default function KampusSettingsPage() {
           </div>
         )}
 
-        {/* Save Button (Only for configurable tabs: notifications) */}
-        {activeTab !== 'profile' && (
-          <div className="flex justify-end pt-4">
-            <button 
-              type="submit"
-              className="px-6 py-2.5 bg-[#1A4B9F] hover:bg-[#133878] text-white font-bold text-xs rounded-full transition-colors flex items-center gap-2 shadow-md shadow-[#1A4B9F]/20 active:scale-95 cursor-pointer"
-            >
-              <Save size={16} />
-              Simpan Pengaturan Universitas
-            </button>
-          </div>
-        )}
+        {/* Save Button */}
+        <div className="flex justify-end pt-2">
+          <button 
+            type="submit"
+            className="px-6 py-2.5 bg-[#1A4B9F] hover:bg-[#133878] text-white font-bold text-xs rounded-full transition-colors flex items-center gap-2 shadow-md shadow-[#1A4B9F]/20 active:scale-95 cursor-pointer"
+          >
+            <Save size={16} />
+            Simpan Pengaturan Universitas
+          </button>
+        </div>
 
       </form>
 

@@ -302,10 +302,9 @@ export default function KampusLayout({
           : false;
 
         const hasCompleteData = isLocallyCompleted || Boolean(
+          p.logo_url &&
           p.alamat &&
-          (p.website_url || p.website) &&
           p.nama_pic &&
-          p.jabatan_pic &&
           (p.no_telepon_pic || p.phone_pic)
         );
 

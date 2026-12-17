@@ -93,13 +93,13 @@ export default function CampusLoginPage() {
       return;
     }
 
-    // MANDATORY CAMPUS EMAIL VALIDATION
-    if (!isCampusEmail(cleanEmail)) {
-      setError(
-        'Login portal kampus wajib menggunakan akun email resmi kampus (contoh domain: .ac.id atau .edu). Email publik seperti @gmail.com atau @yahoo.com tidak dapat digunakan.'
-      );
-      return;
-    }
+    // Sementara dinonaktifkan agar bisa testing login universitas menggunakan email pribadi
+    // if (!isCampusEmail(cleanEmail)) {
+    //   setError(
+    //     'Login portal kampus wajib menggunakan akun email resmi kampus (contoh domain: .ac.id atau .edu). Email publik seperti @gmail.com atau @yahoo.com tidak dapat digunakan.'
+    //   );
+    //   return;
+    // }
 
     if (!password) {
       setError('Masukkan password akun universitas Anda.');
@@ -260,10 +260,11 @@ export default function CampusLoginPage() {
       return;
     }
 
-    if (!isCampusEmail(cleanEmail)) {
-      setResetError('Alamat email harus menggunakan domain resmi kampus (.ac.id / .edu).');
-      return;
-    }
+    // Sementara dinonaktifkan agar bisa testing lupa password universitas dengan email pribadi
+    // if (!isCampusEmail(cleanEmail)) {
+    //   setResetError('Alamat email harus menggunakan domain resmi kampus (.ac.id / .edu).');
+    //   return;
+    // }
 
     setIsLoading(true);
     try {
