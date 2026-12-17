@@ -267,11 +267,18 @@ export default function CampusRegisterPage() {
                 <div className="relative flex items-center">
                   <Building2 size={18} className="absolute left-4 text-slate-400 pointer-events-none" />
                   <input
+                    id="campus-name"
                     type="text"
                     value={namaKampus}
                     onChange={(e) => {
                       setNamaKampus(e.target.value);
                       if (error) setError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        document.getElementById('campus-email')?.focus();
+                      }
                     }}
                     placeholder="contoh: Universitas Indonesia"
                     className="w-full pl-12 pr-4 py-3 bg-white dark:bg-slate-950 text-slate-900 dark:text-white border-2 border-slate-300 dark:border-slate-700 focus:border-[#1A4B9F] dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 rounded-2xl text-sm outline-none transition-all"
@@ -288,11 +295,18 @@ export default function CampusRegisterPage() {
                 <div className="relative flex items-center">
                   <Mail size={18} className="absolute left-4 text-slate-400 pointer-events-none" />
                   <input
+                    id="campus-email"
                     type="email"
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       if (error) setError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        document.getElementById('campus-password')?.focus();
+                      }
                     }}
                     onBlur={handleCheckEmail}
                     placeholder="contoh: cdc@institusi.ac.id"
@@ -318,11 +332,18 @@ export default function CampusRegisterPage() {
                 <div className="relative flex items-center">
                   <Lock size={18} className="absolute left-4 text-slate-400 pointer-events-none" />
                   <input
+                    id="campus-password"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
                       if (error) setError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        document.getElementById('campus-confirm-password')?.focus();
+                      }
                     }}
                     placeholder="Buat password akun universitas"
                     className="w-full pl-12 pr-12 py-3 bg-white dark:bg-slate-950 text-slate-900 dark:text-white border-2 border-slate-300 dark:border-slate-700 focus:border-[#1A4B9F] dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 rounded-2xl text-sm outline-none transition-all"
@@ -373,11 +394,18 @@ export default function CampusRegisterPage() {
                 <div className="relative flex items-center">
                   <Lock size={18} className="absolute left-4 text-slate-400 pointer-events-none" />
                   <input
+                    id="campus-confirm-password"
                     type={showConfirm ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => {
                       setConfirmPassword(e.target.value);
                       if (error) setError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !agreedConsent) {
+                        e.preventDefault();
+                        document.getElementById('consent-check')?.focus();
+                      }
                     }}
                     placeholder="Ulangi password"
                     className="w-full pl-12 pr-12 py-3 bg-white dark:bg-slate-950 text-slate-900 dark:text-white border-2 border-slate-300 dark:border-slate-700 focus:border-[#1A4B9F] dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900 rounded-2xl text-sm outline-none transition-all"
@@ -400,6 +428,16 @@ export default function CampusRegisterPage() {
                   id="consent-check"
                   checked={agreedConsent}
                   onChange={(e) => setAgreedConsent(e.target.checked)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (!agreedConsent) {
+                        setAgreedConsent(true);
+                      } else {
+                        e.currentTarget.form?.requestSubmit();
+                      }
+                    }
+                  }}
                   className="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-[#1A4B9F] focus:ring-[#1A4B9F] cursor-pointer"
                 />
                 <label htmlFor="consent-check" className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed cursor-pointer select-none">
@@ -410,8 +448,10 @@ export default function CampusRegisterPage() {
               {/* Register Button */}
               <button
                 type="submit"
-                disabled={isLoading || !agreedConsent}
-                className="w-full py-3.5 rounded-full bg-[#1A4B9F] hover:bg-[#133878] active:bg-[#0f2a5a] text-white font-semibold text-sm shadow-sm hover:shadow-md transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                disabled={isLoading}
+                className={`w-full py-3.5 rounded-full bg-[#1A4B9F] hover:bg-[#133878] active:bg-[#0f2a5a] text-white font-semibold text-sm shadow-sm hover:shadow-md transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
+                  !agreedConsent ? 'opacity-70' : ''
+                }`}
               >
                 <span>{isLoading ? 'Memproses Pendaftaran...' : 'Daftar & Kirim Kode Verifikasi'}</span>
               </button>
