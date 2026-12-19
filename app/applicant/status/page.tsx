@@ -1291,11 +1291,6 @@ function StatusValidasiContent() {
                 <p className="text-slate-700 dark:text-slate-300 text-xs leading-relaxed font-medium">
                   {selectedDetailApp.statusMessage}
                 </p>
-                {selectedDetailApp.catatanPerusahaan && (
-                  <div className="mt-2 pt-2 border-t border-black/5 dark:border-white/5 text-xs text-slate-600 dark:text-slate-400">
-                    <span className="font-bold">Catatan Perusahaan/UMKM:</span> "{selectedDetailApp.catatanPerusahaan}"
-                  </div>
-                )}
               </div>
 
               {/* Skor AI Ringkas & Tombol Lihat Detail AI */}

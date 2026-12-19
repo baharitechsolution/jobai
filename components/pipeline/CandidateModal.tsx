@@ -414,10 +414,33 @@ Salam hangat,
   const attitudeScore = aiResult?.dimensi_psikologis?.Attitude ? parsePercent(aiResult.dimensi_psikologis.Attitude) : (candidate.videoScores?.attitude || 88);
   const emotionalIntelligenceScore = aiResult?.dimensi_psikologis?.['Emotional Intelligent'] ? parsePercent(aiResult.dimensi_psikologis['Emotional Intelligent']) : (candidate.videoScores?.emotionalIntelligence || 60);
 
-  // Overall Score (Rata-rata 5 Dimensi atau dari skor_keseluruhan AI)
+  // Skor Rata-rata Murni 5 Dimensi Kompetensi
+  const competencyAvgScore = aiResult?.skor_kompetensi !== undefined
+    ? Number(aiResult.skor_kompetensi).toFixed(1)
+    : ((abilityScore + intelligentScore + personalityScore + attitudeScore + emotionalIntelligenceScore) / 5).toFixed(1);
+
+  // Skor Jawaban / Relevansi Pertanyaan Wawancara
+  const questionAnswerScore = (() => {
+    if (aiResult?.skor_pertanyaan !== undefined) {
+      return Number(aiResult.skor_pertanyaan).toFixed(1);
+    }
+    const qaList = Array.isArray(aiResult?.analisis_pertanyaan) ? aiResult.analisis_pertanyaan : [];
+    if (qaList.length > 0) {
+      const sum = qaList.reduce((acc: number, item: any) => acc + Number(item?.skor_relevansi || 0), 0);
+      return (sum / qaList.length).toFixed(1);
+    }
+    const tot = Number(aiResult?.total_pertanyaan || 0);
+    const ans = Number(aiResult?.pertanyaan_terjawab_count || 0);
+    if (tot > 0) {
+      return ((ans / tot) * 100).toFixed(1);
+    }
+    return '0.0';
+  })();
+
+  // Overall Score (Skor Total Gabungan AI)
   const overallVideoScore = aiResult?.skor_keseluruhan !== undefined
     ? Number(aiResult.skor_keseluruhan).toFixed(1)
-    : ((abilityScore + intelligentScore + personalityScore + attitudeScore + emotionalIntelligenceScore) / 5).toFixed(1);
+    : competencyAvgScore;
 
   // Video Duration formatted
   const videoDurationDisplay = aiResult?.durasi_formatted || aiResult?.durasi_teks || "00:00";
@@ -1470,9 +1493,11 @@ Salam hangat,
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs text-muted-foreground font-medium">Skor Evaluasi Wawancara</p>
+                    <p className="text-xs text-muted-foreground font-medium">Skor Total Wawancara</p>
                     <p className="text-xl font-bold text-blue-600 dark:text-blue-400">{overallVideoScore} / 100</p>
-                    <span className="text-[10px] text-blue-600 font-semibold">{aiResult?.kategori_fit || 'Hasil Analisis AI'}</span>
+                    <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold block">
+                      {aiResult?.kategori_fit || 'Hasil Analisis AI'} • Kompetensi {competencyAvgScore} | Jawaban {questionAnswerScore}
+                    </span>
                   </div>
                   <BarChart3 className="text-blue-500" size={28} />
                 </div>
@@ -1570,9 +1595,14 @@ Salam hangat,
                               Evaluasi & Rangkuman Tiap Soal
                             </span>
                           </div>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                            {candidate.aiResult?.status_jawaban_teks || `${candidateQuestions.length} Pertanyaan`}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                              Skor Jawaban: {questionAnswerScore}/100
+                            </span>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                              {candidate.aiResult?.status_jawaban_teks || `${candidateQuestions.length} Pertanyaan`}
+                            </span>
+                          </div>
                         </div>
                         <div className="space-y-2.5">
                           {candidateQuestions.map((q, idx) => {
@@ -1706,7 +1736,7 @@ Salam hangat,
                       </h3>
                       <div className="flex items-center gap-3">
                         <span className="text-xs font-bold text-primary px-2.5 py-1 bg-primary/10 rounded-md">
-                          Rata-rata: {overallVideoScore}/100
+                          Rata-rata: {competencyAvgScore}/100
                         </span>
                         <div className={`p-1 rounded-md transition-transform duration-200 ${expandedKompetensi ? "rotate-180" : ""}`}>
                           <ChevronDown size={16} className="text-muted-foreground" />
