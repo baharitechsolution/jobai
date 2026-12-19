@@ -395,6 +395,7 @@ function StatusValidasiContent() {
   const [reviewContextEvent, setReviewContextEvent] = useState('general');
   const [isLoading, setIsLoading] = useState(false);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [videoUploadProgress, setVideoUploadProgress] = useState<number>(0);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const [isValidatingVideo, setIsValidatingVideo] = useState(false);
   const [hasAgreedVideoAi, setHasAgreedVideoAi] = useState(false);
@@ -443,7 +444,7 @@ function StatusValidasiContent() {
     video.src = URL.createObjectURL(file);
   };
 
-  const handleUploadVideoSubmit = () => {
+  const handleUploadVideoSubmit = async () => {
     if (!selectedDetailApp || isUploadingVideo || isValidatingVideo) return;
     if (!selectedVideoFile) {
       toast.error('Pilih file video .mp4 terlebih dahulu.');
@@ -455,22 +456,68 @@ function StatusValidasiContent() {
     }
 
     setIsUploadingVideo(true);
-    const formData = new FormData();
-    formData.append('video', selectedVideoFile);
-    formData.append('ai_consent', 'true');
+    setVideoUploadProgress(0);
 
-    const uploadPromise = api.post(`/applications/${selectedDetailApp.id}/upload-video`, formData);
-    toast.promise(uploadPromise, {
-      loading: 'Mengunggah video wawancara...',
-      success: (res: any) => res.message || 'Video berhasil diunggah.',
-      error: (err: any) => parseErrorMessage(err) || 'Gagal mengunggah video.'
-    }).then(() => {
+    try {
+      const presignRes = await api.post(`/applications/${selectedDetailApp.id}/presign-video`, {
+        filename: selectedVideoFile.name,
+        file_size: selectedVideoFile.size,
+        ai_consent: true,
+        content_type: selectedVideoFile.type || 'video/mp4',
+      });
+
+      if (presignRes?.supported && presignRes?.upload_url && presignRes?.public_url) {
+        await new Promise<void>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('PUT', presignRes.upload_url, true);
+          xhr.setRequestHeader('Content-Type', presignRes.content_type || 'video/mp4');
+
+          xhr.upload.onprogress = (event) => {
+            if (event.lengthComputable && event.total > 0) {
+              const pct = Math.min(99, Math.round((event.loaded / event.total) * 100));
+              setVideoUploadProgress(pct);
+            }
+          };
+
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              setVideoUploadProgress(100);
+              resolve();
+            } else {
+              reject(new Error(`Gagal upload ke penyimpanan cloud (HTTP ${xhr.status})`));
+            }
+          };
+
+          xhr.onerror = () => {
+            reject(new Error('Koneksi ke penyimpanan cloud terputus saat mengunggah video.'));
+          };
+
+          xhr.send(selectedVideoFile);
+        });
+
+        const confirmRes = await api.post(`/applications/${selectedDetailApp.id}/confirm-video`, {
+          video_url: presignRes.public_url,
+          ai_consent: true,
+        });
+        toast.success(confirmRes?.message || 'Video berhasil diunggah.');
+      } else {
+        // Fallback ke endpoint upload backend jika R2 belum aktif
+        const formData = new FormData();
+        formData.append('video', selectedVideoFile);
+        formData.append('ai_consent', 'true');
+        const fallbackRes = await api.post(`/applications/${selectedDetailApp.id}/upload-video`, formData);
+        setVideoUploadProgress(100);
+        toast.success(fallbackRes?.message || 'Video berhasil diunggah.');
+      }
+
       setTimeout(() => {
         window.location.href = window.location.pathname + '?showReview=true&context=uploaded_video';
-      }, 1500);
-    }).catch(() => {
+      }, 1200);
+    } catch (err: any) {
+      toast.error(parseErrorMessage(err) || err?.message || 'Gagal mengunggah video.');
       setIsUploadingVideo(false);
-    });
+      setVideoUploadProgress(0);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -1468,6 +1515,21 @@ function StatusValidasiContent() {
                             </button>
                           </div>
                         )}
+                      </div>
+                    )}
+
+                    {isUploadingVideo && (
+                      <div className="space-y-1.5 rounded-xl bg-white/90 dark:bg-slate-900/70 border border-emerald-200 dark:border-emerald-800/70 px-3 py-2.5">
+                        <div className="flex items-center justify-between text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                          <span>Mengunggah video wawancara...</span>
+                          <span>{videoUploadProgress}%</span>
+                        </div>
+                        <div className="w-full h-2 rounded-full bg-emerald-100 dark:bg-emerald-950 overflow-hidden">
+                          <div
+                            className="h-full bg-emerald-600 transition-all duration-200 rounded-full"
+                            style={{ width: `${videoUploadProgress}%` }}
+                          />
+                        </div>
                       </div>
                     )}
 
