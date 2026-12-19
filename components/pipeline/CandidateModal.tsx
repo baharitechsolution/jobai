@@ -1588,18 +1588,18 @@ Salam hangat,
                     {/* Evaluasi & Rangkuman Jawaban Tiap Soal Wawancara */}
                     {candidateQuestions.length > 0 && (
                       <div className="pt-3 border-t border-border/70 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5">
-                            <HelpCircle size={14} className="text-primary" />
-                            <span className="text-[11px] font-bold text-foreground uppercase tracking-wider block">
-                              Evaluasi & Rangkuman Tiap Soal
+                        <div className="flex flex-col gap-2">
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <HelpCircle size={14} className="text-primary shrink-0" />
+                            <span className="text-[11px] font-bold text-foreground uppercase tracking-wider whitespace-nowrap">
+                              Evaluasi &amp; Rangkuman Tiap Soal
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 whitespace-nowrap">
                               Skor Jawaban: {questionAnswerScore}/100
                             </span>
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                            <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
                               {candidate.aiResult?.status_jawaban_teks || `${candidateQuestions.length} Pertanyaan`}
                             </span>
                           </div>
